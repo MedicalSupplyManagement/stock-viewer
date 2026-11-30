@@ -114,6 +114,15 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .kv .k{flex:0 0 104px;font-size:12px;color:var(--mut)}
 .kv .v{flex:1;min-width:0;font-weight:600;word-break:break-word}
 .h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px;margin-bottom:8px}
+.rqw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+.rqt{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+.rqt th{position:sticky;top:0;z-index:2;background:#e6f4f1;color:#0b3c49;padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;font-weight:700;white-space:normal}
+.rqt td{padding:6px 8px;border-bottom:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.rqt td.r{text-align:right}
+.rqt .rqn{position:sticky;left:0;z-index:1;background:#fff;min-width:190px;max-width:190px;white-space:normal;font-weight:600;border-right:1px solid var(--line)}
+.rqt th.rqn{z-index:3;background:#e6f4f1}
+.rqt tr:nth-child(even) td{background:#f7fafb}
+.rqt tr:nth-child(even) td.rqn{background:#f7fafb}
 .seg{display:inline-flex;border:1px solid var(--pri);border-radius:9px;overflow:hidden}
 .seg button{border:0;background:#fff;color:var(--pri);padding:5px 11px;font-size:12.5px;font-weight:700;font-family:inherit}
 .seg button.on{background:var(--pri);color:#fff}
@@ -187,6 +196,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   <button data-t="po">ใบสั่งซื้อ</button>
   <button data-t="pend">ค้างจ่ายยา</button>
   <button data-t="sc">สต๊อกการ์ด</button>
+  <button data-t="rq">Request</button>
   <button data-t="help">วิธีใช้</button>
   <button data-t="set">ตั้งค่า</button>
 </nav>
@@ -196,6 +206,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   <section id="t-po" hidden></section>
   <section id="t-pend" hidden></section>
   <section id="t-sc" hidden></section>
+  <section id="t-rq" hidden></section>
   <section id="t-help" hidden></section>
   <section id="t-set" hidden></section>
 </main>
@@ -870,6 +881,209 @@ function renderSc(){
     Array.prototype.forEach.call(el.querySelectorAll(".sc-more"),function(b){ b.onclick=function(){ V.limit+=150; renderSc(); }; });
   }
 }
+/* ===================== แท็บ Request ประจำเดือน (อ่านจากสำเนา snap.rq — A ขั้นที่ 1 / B ขั้นที่ 2) ===================== */
+var RQV={term:"",ed:"all",zone:"",limit:100};
+var RQ_C={ref:null,rows:[],hasHx:false};
+var RQ_DEPT=["SUB : OPD1 วิจัย","SUB : OPD1 9 ชั้น","SUB : OPD2 9 ชั้น","SUB : IPD 8 ชั้น","Shelf : OPD1 วิจัย","Shelf : OPD1 9 ชั้น","Shelf : OPD2 9 ชั้น","Shelf : IPD 8 ชั้น","Shelf : ตึกหัวใจ","Shelf : เตรียมยา","Shelf : สาขา 1","Shelf : สาขา 3"];
+function rqStore(){ return (snap&&snap.rq&&snap.rq.rows)?snap.rq:null; }
+function rqSplit(t){ var seen={},out=[]; String(t||"").split(",").forEach(function(x){ x=x.trim(); if(!x||x==="0"||seen[x]) return; seen[x]=1; out.push(x); }); return out; }
+function rqBuild(rq){
+  if(RQ_C.ref===rq) return;
+  var hxm={}, hasHx=Array.isArray(rq.hx);
+  if(hasHx) rq.hx.forEach(function(h){ hxm[String(h[0])]=h; });
+  var S=function(v){ return v==null?"":String(v); };
+  var rows=rq.rows.map(function(a){
+    var r={id:num(a[0]),name:S(a[1]),unit:S(a[2]),trade:S(a[3]),cno:S(a[4]),cb:S(a[5]),ce:S(a[6]),ed:S(a[7]),off:S(a[8]),pack:num(a[9]),
+      price:a[10]==null?null:num(a[10]),vendor:S(a[11]),po:S(a[12]),pt:S(a[13]),pc:S(a[14]),un:S(a[15]),d3:num(a[16]),d1:num(a[17]),ic:S(a[18]),
+      sub:S(a[19]),zone:S(a[20]),remP:num(a[21]),remQ:a[22]==null?null:num(a[22]),dept:[]};
+    for(var i=0;i<12;i++) r.dept.push(num(a[23+i]));
+    var m=[0,0,0,0,0,0], tot=0, dn="";
+    rqSplit(r.ic).forEach(function(ic){
+      var h=hxm[ic]; if(!h) return;
+      for(var k=0;k<6;k++) m[k]+=num(h[2+k]);
+      tot+=num(h[8]); if(!dn && String(h[1]||"").trim()) dn=String(h[1]).trim();
+    });
+    var pk=r.pack>0?r.pack:1;
+    r.m=m.map(function(x){ return x/pk; }); r.tot=tot/pk; r.dn=dn;
+    return r;
+  });
+  rows.sort(function(a,b){ return a.name<b.name?-1:(a.name>b.name?1:0); });
+  RQ_C={ref:rq,rows:rows,hasHx:hasHx};
+}
+function rqCols(){
+  var hx=function(f){ return function(r){ return RQ_C.hasHx?f(r):"—"; }; };
+  var n=function(v){ return v==null?"":fmtNum(v,2); };
+  var c=[
+    ["ลำดับ",54,1,function(r,i){ return String(i+1); }],
+    ["รหัสสินค้า",76,1,function(r){ return String(r.id); }],
+    ["ชื่อการค้า",180,0,function(r){ return r.trade; }],
+    ["ประเภทยา",72,0,function(r){ return r.ed; }],
+    ["ผู้รับผิดชอบ",120,0,function(r){ return r.off; }],
+    ["ขนาดบรรจุ INV",80,1,function(r){ return n(r.pack); }],
+    ["หน่วยนับ INV",90,0,function(r){ return r.un; }],
+    ["หน่วยย่อย",80,0,function(r){ return r.unit; }],
+    ["ราคาต่อแพ็ค",92,1,function(r){ return n(r.price); }],
+    ["จ่ายย้อนหลัง 3 M (แพ็ค)",100,1,function(r){ return n(r.d3); }],
+    ["จ่ายย้อนหลัง 1 M (แพ็ค)",100,1,function(r){ return n(r.d1); }],
+    ["คงเหลือคลังใหญ่ (หน่วยย่อย)",110,1,function(r){ return n(r.remQ); }],
+    ["คงเหลือคลังใหญ่ (แพ็ค)",110,1,function(r){ return n(r.remP); }],
+    ["วันที่ซื้อครั้งล่าสุด",96,0,function(r){ return r.po?fmtDate(r.po):"—"; }],
+    ["บริษัทจำหน่าย",180,0,function(r){ return r.vendor; }],
+    ["รูปแบบจัดซื้อ",120,0,function(r){ return r.pt; }],
+    ["วิธีจัดซื้อ",120,0,function(r){ return r.pc; }],
+    ["Icode HOSxP",120,0,function(r){ return r.ic; }],
+    ["ชื่อยา HOSxP",210,0,hx(function(r){ return r.dn; })]
+  ];
+  for(var k=0;k<6;k++) (function(k){ c.push(["Rate "+(k+1)+"M /Pack",78,1,hx(function(r){ return n(r.m[k]); })]); })(k);
+  c.push(["HOSxP (6M/6)/แพ็ค",100,1,hx(function(r){ return n(r.tot/6); })]);
+  c.push(["ZONE",110,0,function(r){ return r.zone; }]);
+  c.push(["SUBZONE",110,0,function(r){ return r.sub; }]);
+  c.push(["เลขที่สัญญา",120,0,function(r){ return r.cno; }]);
+  c.push(["วันที่เริ่มสัญญา",92,0,function(r){ return r.cb?fmtDate(r.cb):"—"; }]);
+  c.push(["วันที่สิ้นสุดสัญญา",96,0,function(r){ return r.ce?fmtDate(r.ce):"—"; }]);
+  for(var d=0;d<12;d++) (function(d){ c.push([RQ_DEPT[d],104,1,function(r){ return n(r.dept[d]); }]); })(d);
+  return c;
+}
+function rqFiltered(){
+  var V=RQV, t=V.term.toLowerCase();
+  return RQ_C.rows.filter(function(r){
+    if(V.ed!=="all"){ var k=r.ed==="ED"?"ED":(r.ed==="NED"?"NED":"-"); if(k!==V.ed) return false; }
+    if(V.zone && r.zone!==V.zone) return false;
+    if(!t) return true;
+    return r.name.toLowerCase().indexOf(t)>=0||r.trade.toLowerCase().indexOf(t)>=0||String(r.id).indexOf(t)>=0||r.ic.toLowerCase().indexOf(t)>=0;
+  });
+}
+function renderRq(){
+  var el=$("t-rq"); if(!el) return;
+  if(!snap){ el.innerHTML=noData(); return; }
+  var rq=rqStore();
+  if(!rq){
+    el.innerHTML='<div class="card gd"><h3>Request ประจำเดือน</h3><div class="hint">ชุดข้อมูลนี้ยังไม่มีข้อมูล Request — ผู้ดูแลต้องเปิดแอป stock_viewer ต่อ VPN ฐานคลังกด <b>ขั้นที่ 1</b> ต่อ VPN HOSxP กด <b>ขั้นที่ 2 ยอดจ่าย</b> แล้ว <b>ส่งขึ้นคลาวด์</b> จากนั้นกลับมากด “อัปเดตจากคลาวด์” ที่หน้านี้</div></div>';
+    return;
+  }
+  rqBuild(rq);
+  var V=RQV, list=rqFiltered(), cols=rqCols();
+  var zones={}; RQ_C.rows.forEach(function(r){ if(r.zone) zones[r.zone]=1; });
+  var zl=Object.keys(zones).sort();
+  if(V.zone && !zones[V.zone]) V.zone="";
+  var h='<div class="meta" style="margin:2px 0 8px">คลังใหญ่ (คลังยา) · ข้อมูลคลังดึงเมื่อ '+esc(fmtDT(rq.at))+' · อ้างอิงวันที่ '+esc(fmtDate(String(rq.ds||"")))+
+    '<br>ยอดใช้จริง HOSxP 6 เดือน: '+(RQ_C.hasHx&&rq.hx_at?('ดึงเมื่อ '+esc(fmtDT(rq.hx_at))):'<b style="color:var(--warn)">ยังไม่ได้ดึง (ขั้นที่ 2) — คอลัมน์ HOSxP แสดง —</b>')+'</div>';
+  h+=searchBox("rq","ค้นหาชื่อรายการ / ชื่อการค้า / รหัสสินค้า / icode",V.term);
+  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><div class="seg" id="rq-ed">'+[["all","ทั้งหมด"],["ED","ED"],["NED","NED"],["-","ไม่ระบุ"]].map(function(o){
+    return '<button type="button" data-e="'+o[0]+'"'+(V.ed===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>'+
+    '<select class="fld" id="rq-zone" style="flex:1;min-width:130px"><option value="">ทุก ZONE</option>'+zl.map(function(z){ return '<option value="'+esc(z)+'"'+(z===V.zone?' selected':'')+'>'+esc(z)+'</option>'; }).join("")+'</select>'+
+    '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px">'+'<button type="button" class="btn btn-o" id="rq-share" style="margin:0">แชร์ (LINE / Drive)</button>'+'<button type="button" class="btn btn-o" id="rq-xlsx" style="margin:0">ดาวน์โหลด Excel (.xlsx)</button><button type="button" class="btn btn-o" id="rq-csv" style="margin:0">ดาวน์โหลด CSV</button></div>';
+  h+='<div class="meta" style="margin:0 0 6px">แสดง '+fmtNum(Math.min(list.length,V.limit),0)+' จาก '+fmtNum(list.length,0)+' รายการ (ทั้งหมด '+fmtNum(RQ_C.rows.length,0)+') · เลื่อนตารางไปทางขวาเพื่อดูคอลัมน์อื่น</div>';
+  if(!list.length){ h+='<div class="empty">ไม่พบรายการตามเงื่อนไข</div>'; }
+  else{
+    var show=list.slice(0,V.limit);
+    h+='<div class="rqw"><table class="rqt"><thead><tr><th class="rqn">ชื่อรายการ</th>'+cols.map(function(c){ return '<th style="min-width:'+c[1]+'px">'+esc(c[0])+'</th>'; }).join("")+'</tr></thead><tbody>'+
+      show.map(function(r,i){ return '<tr><td class="rqn">'+esc(r.name)+'</td>'+cols.map(function(c){ return '<td'+(c[2]?' class="r"':'')+'>'+esc(c[3](r,i))+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table></div>';
+    if(list.length>V.limit) h+='<div style="text-align:center;margin:10px 0"><button type="button" class="btn btn-o" id="rq-more">แสดงเพิ่ม</button></div>';
+  }
+  el.innerHTML=h;
+  bindSearch("rq",V,renderRq);
+  Array.prototype.forEach.call(el.querySelectorAll("#rq-ed button"),function(b){ b.onclick=function(){ V.ed=b.getAttribute("data-e"); V.limit=100; renderRq(); }; });
+  $("rq-zone").onchange=function(){ V.zone=this.value; V.limit=100; renderRq(); };
+  var bs=$("rq-share"); if(bs) bs.onclick=function(){ rqExport(list,cols,rq,"share"); };
+  $("rq-xlsx").onclick=function(){ rqExport(list,cols,rq,"xlsx"); };
+  $("rq-csv").onclick=function(){ rqExport(list,cols,rq,"csv"); };
+  var mo=$("rq-more"); if(mo) mo.onclick=function(){ V.limit+=200; renderRq(); };
+}
+/* ---- สร้างไฟล์ .xlsx ในเบราว์เซอร์ (ไม่ใช้ไลบรารี: zip แบบ store + XML) ---- */
+var CRC_T=null;
+function crc32(u8){
+  if(!CRC_T){ CRC_T=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRC_T[n]=c>>>0; } }
+  var c=0xFFFFFFFF; for(var i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  var enc=new TextEncoder(), parts=[], cen=[], off=0;
+  function u16(v){ return [v&255,(v>>>8)&255]; } function u32(v){ return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]; }
+  files.forEach(function(f){
+    var nm=enc.encode(f[0]), data=enc.encode(f[1]), crc=crc32(data);
+    var lh=[0x50,0x4b,3,4].concat(u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0));
+    parts.push(new Uint8Array(lh),nm,data);
+    cen.push([new Uint8Array([0x50,0x4b,1,2].concat(u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))),nm]);
+    off+=lh.length+nm.length+data.length;
+  });
+  var cs=off, cl=0;
+  cen.forEach(function(c){ parts.push(c[0],c[1]); cl+=c[0].length+c[1].length; });
+  parts.push(new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(files.length),u16(files.length),u32(cl),u32(cs),u16(0))));
+  return new Blob(parts,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function xlsxBlob(rows,widths,headRow){
+  function colName(i){ var s=""; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+  function x(t){ return String(t).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,""); }
+  var sd=rows.map(function(r,ri){
+    return '<row r="'+(ri+1)+'">'+r.map(function(v,ci){
+      if(v===""||v==null) return "";
+      var ref=colName(ci)+(ri+1), st=(ri===headRow)?' s="1"':'';
+      if(typeof v==="number") return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>';
+      return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+x(v)+'</t></is></c>';
+    }).join("")+'</row>';
+  }).join("");
+  var cw='<cols>'+widths.map(function(w,i){ return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>'; }).join("")+'</cols>';
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="'+(headRow+1)+'" topLeftCell="B'+(headRow+2)+'" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+cw+'<sheetData>'+sd+'</sheetData></worksheet>';
+  var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    ["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Request" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+    ["xl/worksheets/sheet1.xml",sheet]
+  ]);
+}
+function rqRows(list,cols,rq){
+  var rows=[];
+  rows.push(["รายงานใบ Request ประจำเดือน (คลังใหญ่) · ประจำวันที่ "+fmtDate(String(rq.ds||""))]);
+  rows.push(["ส่งออกเมื่อ "+fmtDT(new Date())+" · "+list.length+" รายการ"+(RQ_C.hasHx?"":" · ไม่มียอดใช้จริง HOSxP")]);
+  rows.push([]);
+  rows.push(["ชื่อรายการ"].concat(cols.map(function(c){ return c[0]; })));
+  list.forEach(function(r,i){
+    rows.push([r.name].concat(cols.map(function(c){
+      var t=c[3](r,i); if(!c[2]) return t;
+      var v=Number(String(t).replace(/,/g,"")); return (t!==""&&isFinite(v))?v:t;
+    })));
+  });
+  return rows;
+}
+function rqFile(list,cols,rq,kind){
+  var rows=rqRows(list,cols,rq), ds=String(rq.ds||"").slice(0,10).replace(/-/g,""), d=new Date(), z=function(n){ return (n<10?"0":"")+n; };
+  var base="Request_ds"+ds+"_"+z(d.getHours())+z(d.getMinutes());
+  if(kind==="csv"){
+    var q=function(t){ t=String(t==null?"":t); return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t; };
+    return {name:base+".csv",blob:new Blob(["﻿"+rows.map(function(r){ return r.map(q).join(","); }).join("\r\n")],{type:"text/csv;charset=utf-8"})};
+  }
+  var widths=[38].concat(cols.map(function(c){ return Math.max(10,Math.min(40,Math.round(c[1]/7))); }));
+  return {name:base+".xlsx",blob:xlsxBlob(rows,widths,3)};
+}
+function rqDownload(f){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(f.blob); a.download=f.name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+}
+function rqCanShare(){
+  try{ return !!(navigator.canShare && navigator.canShare({files:[new File(["x"],"a.xlsx",{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})]})); }catch(e){ return false; }
+}
+/* kind: share = แชร์ไฟล์ .xlsx (LINE/Drive ฯลฯ) · xlsx / csv = ดาวน์โหลดลงเครื่อง */
+function rqExport(list,cols,rq,kind){
+  if(kind!=="share"){ rqDownload(rqFile(list,cols,rq,kind)); return; }
+  var f=rqFile(list,cols,rq,"xlsx"), file=null;
+  try{ file=new File([f.blob],f.name,{type:f.blob.type}); }catch(e){}
+  var ok=false;
+  try{ ok=!!(file&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))); }catch(e){}
+  if(!ok){
+    rqDownload(f);
+    showMsg("info","เบราว์เซอร์นี้แชร์ไฟล์ตรง ๆ ไม่ได้ จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน (โฟลเดอร์ดาวน์โหลด) — เปิดไฟล์นั้นแล้วแชร์ไป LINE / Drive ต่อได้\nถ้าต้องการแชร์ตรงไป LINE/Drive ให้ใช้ปุ่มส่งออกในแอป stock_viewer หรือเปิดหน้านี้ด้วย Chrome บนมือถือ");
+    return;
+  }
+  navigator.share({files:[file],title:"Request ประจำเดือน"}).catch(function(e){
+    if(e&&e.name==="AbortError") return;
+    rqDownload(f);
+    showMsg("info","แชร์ไม่สำเร็จ ("+(e&&e.name||"error")+") จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน — เปิดไฟล์นั้นแล้วแชร์ต่อได้");
+  });
+}
+
 function renderSet(){
   var el=$("t-set");
   el.innerHTML=
@@ -909,7 +1123,7 @@ function renderAsOf(){
 }
 function setSnap(s){
   snap=s; drugs=buildDrugs(s.lots||[]); drugsNoExp=null; buildIndex(s);
-  renderAsOf(); renderLots(); renderPo(); renderPend(); renderSc(); renderSet();
+  renderAsOf(); renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet();
 }
 
 /* ===================== อัปเดตจากคลาวด์ ===================== */
@@ -996,7 +1210,7 @@ function updateFromCloud(){
 /* ===================== แท็บ / เริ่มต้น ===================== */
 $("t-help").innerHTML=HELP_HTML;
 function showTab(t){
-  ["lots","po","pend","sc","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
+  ["lots","po","pend","sc","rq","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
   Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(b){ b.classList.toggle("on", b.getAttribute("data-t")===t); if(b.getAttribute("data-t")===t && b.scrollIntoView){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
   window.scrollTo(0,0);
 }
@@ -1006,7 +1220,7 @@ function fixHeader(){ document.documentElement.style.setProperty("--hh",$("hd").
 window.addEventListener("resize",fixHeader);
 
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-renderLots(); renderPo(); renderPend(); renderSc(); renderSet(); fixHeader();
+renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet(); fixHeader();
 if(fromLink){ saveCfg(); showMsg("info","ตั้งค่าโทเคนจากลิงก์แล้ว กด “อัปเดตจากคลาวด์” ได้เลย"); }
 kvGet("cfg").then(function(c){
   if(c && !cfg.token && typeof c.token==="string" && c.token){   // localStorage โดนล้าง แต่ยังมีสำรองอยู่
