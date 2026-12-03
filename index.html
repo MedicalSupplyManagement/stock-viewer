@@ -751,38 +751,94 @@ var SVG_CARD='<svg class="fig" viewBox="0 0 360 188" role="img" aria-label="ต�
 '<text x="14" y="176"><tspan font-weight="700" fill="#0f766e">②</tspan> คงเหลือรวม เป็นกล่อง + เศษ  <tspan font-weight="700" fill="#0f766e">③</tspan> วันหมดอายุที่ใกล้ที่สุด</text></g>'+
 '</g></svg>';
 
+var SVG_TABS='<svg class="fig" viewBox="0 0 360 96" role="img" aria-label="เมนูเลื่อนซ้ายขวา">'+
+'<g font-family="inherit" text-anchor="middle">'+
+'<rect x="6" y="8" width="348" height="54" rx="12" fill="#e9f1f0" stroke="#cfe0dd"/>'+
+'<rect x="14" y="16" width="70" height="38" rx="9" fill="#0f766e"/><text x="49" y="40" font-size="12" font-weight="700" fill="#fff">คงคลัง</text>'+
+'<rect x="92" y="16" width="76" height="38" rx="9" fill="#fff" stroke="#b7d3cf" stroke-width="1.5"/><text x="130" y="40" font-size="12" font-weight="700" fill="#0b5a53">ใบสั่งซื้อ</text>'+
+'<rect x="176" y="16" width="76" height="38" rx="9" fill="#fff" stroke="#b7d3cf" stroke-width="1.5"/><text x="214" y="40" font-size="12" font-weight="700" fill="#0b5a53">ค้างจ่าย</text>'+
+'<rect x="260" y="16" width="80" height="38" rx="9" fill="#fff" stroke="#b7d3cf" stroke-width="1.5"/><text x="300" y="40" font-size="12" font-weight="700" fill="#0b5a53">Request</text>'+
+'<path d="M316 80 h-60" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/><path d="M264 73 l-9 7 l9 7" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+'<text x="150" y="84" font-size="11.5" fill="#475569">ปาดนิ้ว / เลื่อนเมาส์ / กด ‹ › เพื่อดูเมนูที่ซ่อนอยู่</text></g></svg>';
+var SVG_REQ='<svg class="fig" viewBox="0 0 360 150" role="img" aria-label="ตาราง Request">'+
+'<g font-family="inherit"><rect x="6" y="6" width="348" height="104" rx="10" fill="#fff" stroke="#cfd8e3"/>'+
+'<rect x="6" y="6" width="348" height="26" rx="10" fill="#e6f4f1"/><rect x="6" y="20" width="348" height="12" fill="#e6f4f1"/>'+
+'<rect x="6" y="6" width="96" height="104" rx="10" fill="#f0faf8" stroke="#0f766e" stroke-width="1.5"/>'+
+'<text x="54" y="24" font-size="11" font-weight="700" fill="#0b3c49" text-anchor="middle">ชื่อรายการ (ตรึง)</text>'+
+'<text x="112" y="24" font-size="11" font-weight="700" fill="#0b3c49">ราคา</text><text x="168" y="24" font-size="11" font-weight="700" fill="#0b3c49">จ่าย 3M</text><text x="236" y="24" font-size="11" font-weight="700" fill="#0b3c49">คงเหลือ</text><text x="298" y="24" font-size="11" font-weight="700" fill="#0b3c49">ZONE…</text>'+
+'<g font-size="11" fill="#334155"><text x="14" y="52">Para 500</text><text x="112" y="52">12.5</text><text x="168" y="52">3</text><text x="236" y="52">30</text><text x="298" y="52">Z1</text>'+
+'<text x="14" y="76">Amox</text><text x="112" y="76">8</text><text x="168" y="76">1</text><text x="236" y="76">12</text><text x="298" y="76">Z2</text>'+
+'<text x="14" y="100">Omep</text><text x="112" y="100">5</text><text x="168" y="100">6</text><text x="236" y="100">40</text><text x="298" y="100">Z1</text></g>'+
+'<path d="M322 119 l9 7 l-9 7" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M288 126 h42" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>'+
+'<text x="14" y="130" font-size="11" fill="#475569">เลื่อนไปทางขวาดูคอลัมน์อื่น (ชื่อรายการอยู่กับที่)</text></g></svg>';
+var SVG_INST='<svg class="fig" viewBox="0 0 360 196" role="img" aria-label="ติดตั้งไอคอน 3 แบบ">'+
+'<defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>'+
+'<g font-family="inherit" text-anchor="middle">'+
+/* PC */
+'<rect x="8" y="10" width="108" height="74" rx="7" fill="#fff" stroke="#64748b" stroke-width="2"/><rect x="14" y="16" width="96" height="58" rx="3" fill="#e9f1f0"/>'+
+'<rect x="50" y="84" width="24" height="8" fill="#94a3b8"/><rect x="38" y="92" width="48" height="5" rx="2" fill="#94a3b8"/>'+
+'<rect x="22" y="24" width="20" height="20" rx="5" fill="url(#ig)"/><path d="M28 36 l4 -7 l4 7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="32" y="54" font-size="7.5" fill="#334155">stock_viewer</text>'+
+'<text x="62" y="116" font-size="12.5" font-weight="700" fill="#0b3c49">คอมพิวเตอร์</text><text x="62" y="132" font-size="10.5" fill="#475569">Edge / Chrome</text>'+
+'<text x="62" y="148" font-size="10.5" fill="#475569">กด “ติดตั้ง Icon”</text><text x="62" y="162" font-size="10.5" fill="#475569">แล้วเลือก ติดตั้ง</text><text x="62" y="176" font-size="10.5" fill="#0f766e" font-weight="700">ติ๊กสร้างทางลัดเดสก์ท็อป</text>'+
+/* Android */
+'<rect x="148" y="8" width="56" height="96" rx="9" fill="#fff" stroke="#64748b" stroke-width="2"/><rect x="153" y="18" width="46" height="74" rx="3" fill="#e9f1f0"/>'+
+'<rect x="159" y="28" width="16" height="16" rx="4" fill="url(#ig)"/><path d="M163 39 l3 -6 l3 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="167" y="53" font-size="6.5" fill="#334155">stock_viewer</text>'+
+'<text x="176" y="116" font-size="12.5" font-weight="700" fill="#0b3c49">Android</text><text x="176" y="132" font-size="10.5" fill="#475569">ใช้ Chrome</text>'+
+'<text x="176" y="148" font-size="10.5" fill="#475569">กด “ติดตั้ง Icon”</text><text x="176" y="162" font-size="10.5" fill="#475569">แล้วแตะ ติดตั้ง</text>'+
+/* iPhone */
+'<rect x="268" y="8" width="56" height="96" rx="11" fill="#fff" stroke="#64748b" stroke-width="2"/><rect x="273" y="18" width="46" height="74" rx="4" fill="#e9f1f0"/>'+
+'<rect x="279" y="28" width="16" height="16" rx="4" fill="url(#ig)"/><path d="M283 39 l3 -6 l3 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="287" y="53" font-size="6.5" fill="#334155">stock_viewer</text>'+
+'<text x="296" y="116" font-size="12.5" font-weight="700" fill="#0b3c49">iPhone / iPad</text><text x="296" y="132" font-size="10.5" fill="#475569">Safari: แตะ แชร์</text>'+
+'<text x="296" y="148" font-size="10.5" fill="#475569">→ เพิ่มไปยัง</text><text x="296" y="162" font-size="10.5" fill="#475569">หน้าจอโฮม</text>'+
+'</g></svg>';
+var SVG_SIZE='<svg class="fig" viewBox="0 0 360 84" role="img" aria-label="ปุ่มปรับขนาด">'+
+'<g font-family="inherit" text-anchor="middle">'+
+'<rect x="6" y="6" width="348" height="40" rx="10" fill="#0f766e"/>'+
+'<rect x="150" y="12" width="82" height="28" rx="8" fill="#fff"/><text x="191" y="31" font-size="12" font-weight="700" fill="#0f766e">ปรับ Auto</text>'+
+'<rect x="240" y="12" width="40" height="28" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/><text x="260" y="31" font-size="13" font-weight="700" fill="#fff">A−</text>'+
+'<text x="301" y="31" font-size="11" fill="#fff">115%</text>'+
+'<rect x="318" y="12" width="30" height="28" rx="8" fill="none" stroke="#fff" stroke-width="1.5"/><text x="333" y="31" font-size="13" font-weight="700" fill="#fff">A+</text>'+
+'<text x="180" y="68" font-size="11" text-anchor="middle" fill="#475569">Auto เลือกขนาดตามอุปกรณ์ · A− / A+ ปรับเอง</text></g></svg>';
+
 var HELP_HTML=
 '<div class="card gd"><h3><span class="no">1</span>เริ่มใช้ครั้งแรก</h3>'+SVG_FLOW+
-'<div class="tip">ข้อมูลเป็น <b>สำเนา ณ เวลาที่ผู้ดูแลส่งขึ้นคลาวด์</b> ไม่ใช่ข้อมูลสด ดูเวลาได้ที่บรรทัดใต้ชื่อหน้า (“ข้อมูล ณ …”)</div></div>'+
+'<div class="tip">ข้อมูลเป็น <b>สำเนา ณ เวลาที่ผู้ดูแลส่งขึ้นคลาวด์</b> ไม่ใช่ข้อมูลสด ดูเวลาได้ใต้ชื่อหน้า (“ข้อมูล ณ …”)</div></div>'+
 
-'<div class="card gd"><h3><span class="no">2</span>อ่านการ์ดยา</h3>'+SVG_CARD+
+'<div class="card gd"><h3><span class="no">2</span>ติดตั้ง Icon บนหน้าจอ</h3>'+SVG_INST+
+'<ul><li><b>คอมพิวเตอร์:</b> กดปุ่ม “ติดตั้ง Icon เครื่อง PC” ที่หัวหน้าจอ เลือก <b>ติดตั้งเป็นแอป</b> หรือ <b>ดาวน์โหลดทางลัด</b> วางบนเดสก์ท็อป</li>'+
+'<li><b>Android:</b> เปิดด้วย Chrome แล้วกด “ติดตั้ง Icon ลงหน้าจอ”</li>'+
+'<li><b>iPhone / iPad:</b> ระบบไม่ให้ติดตั้งอัตโนมัติ ปุ่มจะบอกขั้นตอน (Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม)</li></ul></div>'+
+
+'<div class="card gd"><h3><span class="no">3</span>แต่ละหน้าใช้ทำอะไร</h3>'+SVG_TABS+
+'<div class="menu">'+
+'<div><b>คงคลัง</b>ยาแต่ละตัว ล็อต วันหมดอายุ · กรองรหัสที่ปิด/ล็อตหมดอายุ · เรียงตามชื่อ วันหมดอายุ ราคา</div>'+
+'<div><b>ใบสั่งซื้อ</b>PO เรียงใหม่ไปเก่า ค้นด้วยเลข PO ชื่อยา ผู้ขาย · กรองประเภท</div>'+
+'<div><b>ค้างจ่ายยา</b>ใบเบิกคลังใหญ่ → คลังย่อย ที่ยังค้างจ่าย เลือกช่วงวันที่/คลัง</div>'+
+'<div><b>สต๊อกการ์ด</b>ประวัติรับ–จ่ายรายยา คลังยา/คลังน้ำเกลือ ย้อนหลัง 1 ปี</div>'+
+'<div><b>Request</b>ใบ Request ประจำเดือน คลังใหญ่ ส่งออก Excel ได้</div></div></div>'+
+
+'<div class="card gd"><h3><span class="no">4</span>อ่านการ์ดยา</h3>'+SVG_CARD+
 '<div class="chk"><span class="sw2" style="background:var(--ok)"></span><span><b>เขียว</b> เหลือมากกว่า 180 วัน</span></div>'+
 '<div class="chk"><span class="sw2" style="background:var(--warn)"></span><span><b>ส้ม</b> เหลือ 91–180 วัน</span></div>'+
 '<div class="chk"><span class="sw2" style="background:var(--bad)"></span><span><b>แดง</b> เหลือไม่เกิน 90 วัน หรือหมดอายุแล้ว</span></div>'+
 '<div class="chk"><span class="sw2" style="background:#64748b"></span><span><b>เทา</b> ไม่ระบุวันหมดอายุ</span></div>'+
-'<ul><li>แตะ <b>“แยกดูล็อต”</b> เพื่อดูแต่ละล็อต วันหมดอายุ คลัง และจำนวน</li>'+
-'<li>ยาที่หมดสต็อกยังแสดงชื่อและเลข 0</li>'+
-'<li>ค้นหาได้ด้วย ชื่อยา รหัส หรือเลขล็อต กด ✕ เพื่อล้างและกลับตำแหน่งเดิม</li></ul></div>'+
+'<ul><li>แตะ <b>“แยกดูล็อต”</b> ดูแต่ละล็อต · แตะ <b>“ข้อมูลยา”</b> ดูยอดเบิก/ยอดจ่าย (สลับเม็ด/กล่องได้)</li>'+
+'<li>ค้นหาด้วยชื่อ รหัส หรือเลขล็อต · กด ✕ เพื่อล้าง</li></ul></div>'+
 
-'<div class="card gd"><h3><span class="no">3</span>แต่ละหน้าใช้ทำอะไร</h3>'+
-'<div class="menu">'+
-'<div><b>คงคลัง</b>ยาแต่ละตัว ล็อต วันหมดอายุ · ปุ่มกรองรหัสที่ปิด/ล็อตหมดอายุ · เรียงตามชื่อ วันหมดอายุ หรือราคา</div>'+
-'<div><b>ใบสั่งซื้อ</b>PO เรียงใหม่ไปเก่า ค้นด้วยเลข PO ชื่อยา ผู้ขาย · กรองประเภท</div>'+
-'<div><b>ค้างจ่ายยา</b>ใบเบิกคลังใหญ่ → คลังย่อย ที่ยังค้างจ่าย เลือกช่วงวันที่/คลังได้</div>'+
-'<div><b>สต๊อกการ์ด</b>ประวัติรับ–จ่ายรายยา ของคลังยา/คลังน้ำเกลือ ย้อนหลัง 1 ปี (ดูหัวข้อ 4)</div></div>'+
-'<p>แตะที่การ์ดยาเพื่อดู <b>ข้อมูลยา</b>: ข้อมูลทั่วไป · ยอดเบิก 4 เดือน · ยอดจ่ายผู้ป่วย 12 เดือน (สลับเม็ด/กล่องได้) กด “กลับ” เพื่อกลับรายการ</p></div>'+
+'<div class="card gd"><h3><span class="no">5</span>Request ประจำเดือน และสต๊อกการ์ด</h3>'+SVG_REQ+
+'<ul><li><b>Request:</b> ค้นหา · กรอง ED/NED และ ZONE · ส่งออก <b>Excel (.xlsx)</b> / CSV หรือ <b>แชร์</b> ไป LINE / Drive</li>'+
+'<li><b>สต๊อกการ์ด:</b> เลือกคลัง → พิมพ์ชื่อยา → เลือกยา → สลับ เม็ด/กล่อง และเลือกช่วงวันที่ได้</li></ul>'+
+'<div class="tip">สต๊อกการ์ดแถบ <b>เขียว</b> = ยกมา + รับ − จ่าย ตรงกับยอดคงเหลือ · <b>แดง</b> = ไม่ตรง ควรตรวจรายการ · Request ข้อมูลคลังดึงตอนขั้นที่ 1 ยอดใช้จริง HOSxP ดึงตอนขั้นที่ 2</div></div>'+
 
-'<div class="card gd"><h3><span class="no">4</span>สต๊อกการ์ด</h3>'+
-'<ol><li>เปิดแท็บ <b>สต๊อกการ์ด</b> — ข้อมูลอยู่ในสำเนา Offline เหมือนแท็บอื่น (ผู้ดูแลดึงจาก HOSxP ในขั้นที่ 1 ของแอป) ไม่ต้องต่อ VPN</li>'+
-'<li>เลือกคลัง (ค่าเริ่มต้น = ทั้งสองคลัง) → พิมพ์ชื่อหรือรหัสยา → เลือกยาจากรายการ</li>'+
-'<li>สลับหน่วย <b>เม็ด/กล่อง</b> ได้ (ถ้ายามีขนาดบรรจุ) · เลือกช่วงวันที่ และ ทั้งหมด / เฉพาะรับ / เฉพาะจ่าย (ข้อมูลย้อนหลัง 1 ปีนับจากวันที่ดึง)</li></ol>'+
-'<div class="tip">แถบ <b>เขียว</b> = ยกมา + รับ − จ่าย ตรงกับยอดคงเหลือ · <b>แดง</b> = ไม่ตรง ควรตรวจรายการ</div></div>'+
+'<div class="card gd"><h3><span class="no">6</span>ปรับขนาดตัวหนังสือ</h3>'+SVG_SIZE+
+'<ul><li>ใช้ได้ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์ · ตั้งค่าเพิ่มเติมได้ที่แท็บ <b>ตั้งค่า</b></li></ul></div>'+
 
-'<div class="card gd"><h3><span class="no">5</span>เมื่อมีข้อมูลใหม่ / ปัญหาที่พบบ่อย</h3><ul>'+
+'<div class="card gd"><h3><span class="no">7</span>ปัญหาที่พบบ่อย</h3><ul>'+
 '<li>แถบเหลืองด้านบน = มีชุดใหม่ กด <b>“อัปเดตจากคลาวด์”</b> (ถ้าไม่สำเร็จ ข้อมูลเดิมยังอยู่ครบ)</li>'+
 '<li><b>“ยังไม่มีข้อมูลในเครื่อง”</b> กดอัปเดต (ต้องมีอินเทอร์เน็ตครั้งนี้)</li>'+
 '<li><b>“โทเคนใช้ไม่ได้”</b> ขอลิงก์ตั้งค่าใหม่จากผู้ดูแล แล้วแตะเปิดอีกครั้ง</li>'+
-'<li><b>ไม่เห็นยาบางตัว</b> เช็กปุ่ม “เฉพาะเปิดรหัส = Y” / “ซ่อนล็อตหมดอายุ” (ปิดหน้าเว็บแล้วเปิดใหม่ จะกลับเป็นค่าเริ่มต้น)</li>'+
+'<li><b>ไม่เห็นยาบางตัว</b> เช็กปุ่ม “เฉพาะเปิดรหัส = Y” / “ซ่อนล็อตหมดอายุ”</li>'+
+'<li><b>แท็บ Request / สต๊อกการ์ดว่าง</b> ผู้ดูแลต้องทำขั้นที่ 1–2 และส่งขึ้นคลาวด์ก่อน</li>'+
 '<li><b>ตัวเลขไม่ตรงหน้างาน</b> ดูเวลา “ข้อมูล ณ …” เพราะเป็นสำเนา</li></ul></div>';
 
 /* ===================== แท็บ สต๊อกการ์ด (อ่านจากสำเนา snap.sc — ดึงพร้อมขั้นที่ 1 ย้อนหลัง 1 ปี) ===================== */
@@ -1329,7 +1385,26 @@ function syncInstBtns(){
     c.style.display=isStandalone()&&false?"none":"";
   }
 }
+function dlUrlShortcut(){
+  var u=location.origin+location.pathname;
+  var blob=new Blob(["[InternetShortcut]\r\nURL="+u+"\r\n"],{type:"application/octet-stream"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="stock_viewer.url"; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  showMsg("info","ดาวน์โหลดไฟล์ stock_viewer.url แล้ว — เปิดโฟลเดอร์ดาวน์โหลด แล้วลากไฟล์ไปวางบนเดสก์ท็อป (หรือคลิกขวา → ส่งไปที่ → เดสก์ท็อป สร้างทางลัด)\nถ้าเบราว์เซอร์ขึ้นเตือนไฟล์ชนิดนี้ ให้เลือกเก็บไว้ได้ (เป็นแค่ทางลัดเปิดหน้านี้)\nทางลัดแบบนี้ยังไม่มีไอคอนนก ถ้าต้องการไอคอนนกให้เลือก “ติดตั้งเป็นแอป”");
+}
 function installPc(){
+  if(isMobileUA()||isIOS()||isStandalone()){ installApp(); return; }
+  showMsg("info","เลือกวิธีติดตั้งบนเครื่องคอมพิวเตอร์");
+  var m=document.querySelector("#msg .msg"); if(!m) return;
+  m.insertAdjacentHTML("beforeend",'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
+    '<button type="button" class="btn btn-p" id="ic-app"><img class="bico" alt="" style="background:#fff;border-radius:8px;margin:-8px 8px -8px -6px">ติดตั้งเป็นแอป (มีไอคอนนก)</button>'+
+    '<button type="button" class="btn btn-o" id="ic-url" style="margin:0">ดาวน์โหลดทางลัดวางบนเดสก์ท็อป (.url)</button></div>'+
+    '<div class="hint" style="margin-top:8px"><b>ติดตั้งเป็นแอป</b>: เปิดเป็นหน้าต่างของตัวเอง มีไอคอนบนเมนู Start/แถบงาน และเลือกสร้างทางลัดบนเดสก์ท็อปได้ในหน้าต่างติดตั้ง<br><b>ทางลัด (.url)</b>: ได้ไฟล์ทางลัดเปิดหน้านี้ในเบราว์เซอร์ปกติ วางบนเดสก์ท็อปได้เลย<br>อีกวิธี: ลากไอคอนกุญแจ/ข้างช่องที่อยู่เว็บไปวางบนเดสก์ท็อป</div>');
+  setBtnIcons();
+  $("ic-app").onclick=installApp; $("ic-url").onclick=dlUrlShortcut;
+  window.scrollTo(0,0);
+}
+function installApp(){
   if(instEvt){
     var ev=instEvt; instEvt=null;
     ev.prompt();
