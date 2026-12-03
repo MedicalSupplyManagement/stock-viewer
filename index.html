@@ -36,13 +36,35 @@ header h1{margin:0;font-size:17px;font-weight:700}
 #cloudstat.new{background:#fff3cd;color:#664d03;border-radius:8px;padding:4px 8px;font-weight:700}
 #cloudstat.ok{opacity:.95}
 .btn{border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.cico{width:30px;height:30px;vertical-align:middle;margin:-6px 8px -6px -4px;flex:none}
+#btnUpd{display:inline-flex;align-items:center}
+#btnUpd:disabled .cico{animation:cb 1s ease-in-out infinite}
+@keyframes cb{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.bico{width:36px;height:36px;object-fit:contain;vertical-align:middle;margin:-8px 8px -8px -4px;background:transparent}
+#btnInst,#inst2{display:inline-flex;align-items:center}
+.zb{display:inline-flex;gap:4px;margin-left:auto;align-items:center}
+.zb button{border:1px solid rgba(255,255,255,.75);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-family:inherit;font-size:13px;cursor:pointer}
+.zb button:hover{background:rgba(255,255,255,.15)}
+.zb button.on{background:#fff;color:var(--pri)}
+.zb .zv{font-size:12px;color:#fff;min-width:42px;text-align:center}
 .btn-w{background:#fff;color:var(--pri)}
 .btn-p{background:var(--pri);color:#fff}
 .btn:disabled{opacity:.55}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,84px);z-index:4}
-nav button{flex:1;border:0;background:none;padding:11px 4px;font-size:14px;font-family:inherit;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
-nav button.on{color:var(--pri);border-bottom-color:var(--pri)}
-main{padding:10px 12px calc(env(safe-area-inset-bottom) + 24px);max-width:760px;margin:0 auto}
+#navw{position:sticky;top:var(--hh,84px);z-index:4;background:#e9f1f0;border-bottom:1px solid #cfe0dd;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+nav{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;min-width:92px;white-space:nowrap;scroll-snap-align:center;border:1.5px solid #b7d3cf;border-radius:11px;background:#fff;padding:10px 16px;font-size:14px;font-family:inherit;font-weight:700;color:#0b5a53;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.08);transition:background .12s,color .12s,border-color .12s}
+nav button:hover{background:#f0faf8;border-color:var(--pri)}
+nav button.on{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:0 2px 6px rgba(15,118,110,.4)}
+#navw::before,#navw::after{content:"";position:absolute;top:0;bottom:0;width:34px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
+#navw::before{left:0;background:linear-gradient(90deg,#e9f1f0 30%,rgba(233,241,240,0))}
+#navw::after{right:0;background:linear-gradient(270deg,#e9f1f0 30%,rgba(233,241,240,0))}
+#navw.ml::before,#navw.mr::after{opacity:1}
+.nv{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--pri);background:#fff;color:var(--pri);font-size:18px;line-height:1;font-weight:700;cursor:pointer;display:none;padding:0;box-shadow:0 1px 4px rgba(15,23,42,.2)}
+.nvl{left:4px}.nvr{right:4px}
+#navw.ml .nvl,#navw.mr .nvr{display:block}
+@media (hover:none){.nv{display:none!important}}
+main{padding:10px 12px calc(env(safe-area-inset-bottom) + 24px);max-width:var(--mw,760px);margin:0 auto}
 .msg{margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13px;white-space:pre-wrap}
 .msg.err{background:#fdecec;color:#8a1c1c;border:1px solid #f3b8b8}
 .msg.info{background:#e7f5ef;color:#14532d;border:1px solid #b8e0cb}
@@ -114,7 +136,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .kv .k{flex:0 0 104px;font-size:12px;color:var(--mut)}
 .kv .v{flex:1;min-width:0;font-weight:600;word-break:break-word}
 .h2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px;margin-bottom:8px}
-.rqw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+.rqw{overflow:auto;max-height:calc(68vh / var(--zv,1));border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
 .rqt{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
 .rqt th{position:sticky;top:0;z-index:2;background:#e6f4f1;color:#0b3c49;padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;font-weight:700;white-space:normal}
 .rqt td{padding:6px 8px;border-bottom:1px solid var(--line);max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -161,10 +183,6 @@ header h1{font-size:18px;letter-spacing:.2px}
 .btn{transition:transform .08s ease,box-shadow .15s ease,opacity .15s;-webkit-tap-highlight-color:transparent}
 .btn:active{transform:scale(.97)}
 .btn-w{box-shadow:0 1px 3px rgba(0,0,0,.18)}
-nav{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 1px 4px rgba(15,23,42,.06)}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:1 0 auto;padding:12px 13px;font-size:13.5px;white-space:nowrap;transition:color .15s,background .15s}
-nav button.on{background:#f0faf8}
 .card{box-shadow:0 1px 3px rgba(15,23,42,.06)}
 input[type=search],input[type=text],input[type=password]{transition:border-color .15s,box-shadow .15s}
 input:focus-visible,.fld:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(15,118,110,.18)}
@@ -189,9 +207,9 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
 <header id="hd">
   <h1>stock_viewer</h1>
   <div class="sub" id="asof">ยังไม่มีข้อมูลในเครื่อง</div>
-  <div class="upd"><button class="btn btn-w" id="btnUpd">อัปเดตจากคลาวด์</button><span class="sub" id="busy"></span><div id="cloudstat" class="sub"></div></div>
+  <div class="upd"><button class="btn btn-w" id="btnUpd"><svg class="cico" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0f9488"/></linearGradient></defs><path d="M14 36a9 9 0 0 1-1.6-17.86A12 12 0 0 1 35.3 15.4 10.5 10.5 0 0 1 36 36z" fill="url(#cg)" stroke="#0f766e" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 20v11M18.5 26.5 24 32l5.5-5.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>อัปเดตจากคลาวด์</button><button class="btn btn-w" id="btnInst" hidden title="ติดตั้งเป็นแอปบนเครื่องคอมพิวเตอร์ (Edge / Chrome)"><img class="bico" alt=""><span class="bl">ติดตั้ง Icon เครื่อง PC</span></button><span class="sub" id="busy"></span><div id="cloudstat" class="sub"></div><span class="zb" title="ขนาดการแสดงผล"><button type="button" id="zauto" title="ให้ผู้ช่วยคำนวณขนาดที่เหมาะกับหน้าจอนี้จากสภาพแวดล้อมจริง">ปรับ Auto</button><button type="button" id="zm" aria-label="ลดขนาด">A−</button><span class="zv" id="zval"></span><button type="button" id="zp" aria-label="เพิ่มขนาด">A+</button></span></div>
 </header>
-<nav id="nav">
+<div id="navw"><nav id="nav">
   <button data-t="lots" class="on">คงคลัง</button>
   <button data-t="po">ใบสั่งซื้อ</button>
   <button data-t="pend">ค้างจ่ายยา</button>
@@ -199,7 +217,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   <button data-t="rq">Request</button>
   <button data-t="help">วิธีใช้</button>
   <button data-t="set">ตั้งค่า</button>
-</nav>
+</nav><button type="button" class="nv nvl" id="nvl" aria-label="เลื่อนเมนูไปทางซ้าย">‹</button><button type="button" class="nv nvr" id="nvr" aria-label="เลื่อนเมนูไปทางขวา">›</button></div>
 <main>
   <div id="msg"></div>
   <section id="t-lots"></section>
@@ -1086,7 +1104,7 @@ function rqExport(list,cols,rq,kind){
 
 function renderSet(){
   var el=$("t-set");
-  el.innerHTML=
+  el.innerHTML=viewCardHtml()+
    '<div class="card"><div class="nm">ที่เก็บข้อมูลบนคลาวด์ (GitHub)</div>'+
    '<label>เจ้าของ (owner)</label><input type="text" id="c-owner" autocapitalize="off" autocomplete="off" value="'+esc(cfg.owner)+'">'+
    '<label>ชื่อ repo</label><input type="text" id="c-repo" autocapitalize="off" autocomplete="off" value="'+esc(cfg.repo)+'">'+
@@ -1104,6 +1122,7 @@ function renderSet(){
    'ถ้าอัปเดตไม่สำเร็จ ข้อมูลเดิมในเครื่องจะยังอยู่ครบ'+
    '<br>ปุ่ม "ข้อมูลยา" ในแต่ละการ์ดแสดงข้อมูลทั่วไป ยอดเบิก 4 เดือน และยอดจ่ายผู้ป่วย 12 เดือน (ยอดจ่ายขึ้นกับว่าผู้ดูแลอัปเดตจาก HOSxP แล้วส่งขึ้นคลาวด์หรือยัง)'+
    '<br>ข้อมูลล่าสุดในเครื่อง: <b>'+(snap?esc(fmtDT(snap.fetched_at)):"ยังไม่มี")+'</b></div></div>';
+  bindViewCard(); syncInstBtns();
   $("c-link").onclick=function(){
     if(!cfg.token){ showMsg("err","ยังไม่มีโทเคนในเครื่องนี้ วางโทเคนแล้วกดบันทึกก่อน"); return; }
     var u=location.origin+location.pathname+"#t="+encodeURIComponent(cfg.token);
@@ -1207,6 +1226,140 @@ function updateFromCloud(){
   }).then(function(){ btn.disabled=false; $("busy").textContent=""; });
 }
 
+/* เมนูบน: เลื่อนซ้าย-ขวาได้เมื่อเมนูเยอะ (ไม่บีบให้พอดีจอ) มีเงาขอบ + ปุ่มลูกศรสำหรับเมาส์ */
+function navUpdate(){
+  var n=$("nav"), w=$("navw"); if(!n||!w) return;
+  w.classList.toggle("ml", n.scrollLeft>3);
+  w.classList.toggle("mr", n.scrollLeft+n.clientWidth<n.scrollWidth-3);
+}
+(function(){
+  var n=document.getElementById("nav"); if(!n) return;
+  n.addEventListener("scroll",navUpdate,{passive:true});
+  window.addEventListener("resize",navUpdate);
+  n.addEventListener("wheel",function(e){
+    if(n.scrollWidth<=n.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+    n.scrollLeft+=e.deltaY; e.preventDefault();
+  },{passive:false});
+  document.getElementById("nvl").onclick=function(){ n.scrollBy({left:-Math.max(160,n.clientWidth*0.6),behavior:"smooth"}); };
+  document.getElementById("nvr").onclick=function(){ n.scrollBy({left:Math.max(160,n.clientWidth*0.6),behavior:"smooth"}); };
+})();
+
+/* ===================== ขนาดการแสดงผล (ปรับอัตโนมัติ/เอง) + ติดตั้ง Icon เครื่อง PC ===================== */
+var ZK="sv_zoom", ZSTEPS=[1,1.1,1.25,1.4,1.6,1.8], zNow=1;
+function zGet(){ try{ return localStorage.getItem(ZK)||"auto"; }catch(e){ return "auto"; } }
+function zSet(v){ try{ localStorage.setItem(ZK,String(v)); }catch(e){} }
+function zEnv(){
+  var w=window.innerWidth||document.documentElement.clientWidth, h=window.innerHeight||document.documentElement.clientHeight;
+  var coarse=false; try{ coarse=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches); }catch(e){}
+  return {w:w,h:h,coarse:coarse,dpr:window.devicePixelRatio||1};
+}
+/* ผู้ช่วยปรับขนาด: ดูชนิดอุปกรณ์ + ขนาดหน้าต่าง แล้วเลือกขนาดที่ "อ่านสบาย" ตามหลักแอปมือถือ/แท็บเล็ต/เดสก์ท็อป
+   ไม่พยายามยัดทุกเมนูให้เห็นพร้อมกัน — เมนูที่เกินจะเลื่อนซ้าย-ขวาเอง */
+function zAssist(){
+  var e=zEnv(), z=1, kind, why;
+  if(e.coarse && e.w<600){ kind="มือถือ"; z=1; why="ขนาดมาตรฐานของแอปมือถือ ตัวหนังสืออ่านสบายระยะแขน"; }
+  else if(e.coarse){ kind="แท็บเล็ต"; z=(e.w>=1000)?1.15:1.1; why="หน้าจอใหญ่ถือห่างตากว่ามือถือ เพิ่มเล็กน้อยให้อ่านสบาย"; }
+  else if(e.w<700){ kind="หน้าต่างแคบ"; z=1; why="หน้าต่างแคบ ใช้ขนาดมาตรฐาน"; }
+  else {
+    kind="คอมพิวเตอร์";
+    var r=Math.min(e.w/1920,e.h/1000);
+    z=1+0.3*Math.max(0,Math.min(1,(r-0.6)/0.8));
+    why="นั่งห่างจอประมาณหนึ่งช่วงแขน ขยายตามขนาดหน้าต่างแต่ไม่เกิน 130%";
+  }
+  z=Math.round(z*20)/20;
+  return {z:z,e:e,txt:kind+" ("+e.w+"×"+e.h+" px) → แนะนำ "+Math.round(z*100)+"% · "+why};
+}
+function applyZoom(){
+  var pref=zGet(), z=(pref==="auto")?zAssist().z:(+pref||1);
+  zNow=z;
+  var root=document.documentElement;
+  root.style.zoom=(z===1)?"":String(z);
+  root.style.setProperty("--zv",String(z));
+  var eff=(window.innerWidth||1000)/z;
+  root.style.setProperty("--mw",(eff>=1000?1120:760)+"px");
+  var za=$("zauto"); if(za) za.classList.toggle("on",pref==="auto");
+  var zv=$("zval"); if(zv) zv.textContent=(pref==="auto"?"อัตโนมัติ ":"")+Math.round(z*100)+"%";
+  fixHeader(); navUpdate();
+}
+function zStep(dir){
+  var i=0, best=1e9;
+  ZSTEPS.forEach(function(v,k){ var d=Math.abs(v-zNow); if(d<best){ best=d; i=k; } });
+  i=Math.max(0,Math.min(ZSTEPS.length-1,i+dir));
+  zSet(ZSTEPS[i]); applyZoom(); if($("t-set") && !$("t-set").hidden) renderSet();
+}
+var zTimer=null;
+window.addEventListener("resize",function(){ if(zGet()!=="auto") return; clearTimeout(zTimer); zTimer=setTimeout(applyZoom,150); });
+function viewCardHtml(){
+  var pref=zGet(), a=zAssist();
+  var opts=[["auto","อัตโนมัติ"]].concat(ZSTEPS.map(function(v){ return [String(v),Math.round(v*100)+"%"]; }));
+  return '<div class="card"><div class="nm">ขนาดการแสดงผล</div>'+
+   '<div class="hint">ใช้ได้ทั้งมือถือและคอมพิวเตอร์ ค่าที่เลือกจะจำไว้ในเครื่องนี้ (ปุ่ม A− / A+ ที่หัวหน้าจอก็ปรับได้)</div>'+
+   '<div class="seg" id="z-seg" style="margin-top:8px;flex-wrap:wrap">'+opts.map(function(o){ return '<button type="button" data-z="'+o[0]+'"'+(pref===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>'+
+   '<div style="margin-top:10px"><button class="btn btn-p" id="z-assist">ผู้ช่วยปรับขนาด: คำนวณให้เหมาะกับหน้าจอนี้</button></div>'+
+   '<div class="hint" id="z-txt">'+esc(a.txt)+' · ตอนนี้ใช้ '+Math.round(zNow*100)+'%<br>ผู้ช่วยนี้เป็นสูตรคำนวณในหน้าเว็บ (ไม่ใช่ AI ออนไลน์) เลือกขนาดที่อ่านสบายตามชนิดอุปกรณ์ ไม่ได้ยัดทุกเมนูให้พอดีจอ — ถ้าเมนูเยอะจะเลื่อนซ้าย-ขวาได้ เมื่อเลือก "อัตโนมัติ" จะคำนวณใหม่ทุกครั้งที่ย่อ/ขยายหน้าต่าง</div></div>'+
+   '<div class="card" id="inst-card"><div class="nm">ติดตั้ง Icon บนเครื่องคอมพิวเตอร์</div>'+
+   '<div class="hint">กดแล้วหน้านี้จะถูกติดตั้งเป็นแอป มีไอคอนบนเดสก์ท็อป/เมนู Start เปิดเป็นหน้าต่างของตัวเอง ใช้ได้กับ Microsoft Edge และ Google Chrome</div>'+
+   '<div style="margin-top:10px"><button class="btn btn-p" id="inst2"><img class="bico" alt=""><span class="bl">ติดตั้ง Icon เครื่อง PC</span></button></div></div>';
+}
+function bindViewCard(){
+  Array.prototype.forEach.call(document.querySelectorAll("#z-seg button"),function(b){ b.onclick=function(){ zSet(b.getAttribute("data-z")); applyZoom(); renderSet(); }; });
+  var as=$("z-assist"); if(as) as.onclick=function(){ zSet("auto"); applyZoom(); renderSet(); showMsg("info","ผู้ช่วยปรับขนาดแล้ว: "+zAssist().txt); };
+  var i2=$("inst2"); if(i2) i2.onclick=installPc;
+}
+var instEvt=null;
+function isStandalone(){ try{ return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true; }catch(e){ return false; } }
+function isMobileUA(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent||""); }
+function setBtnIcons(){
+  var l=document.querySelector('link[rel="icon"]'), u=l&&l.href;
+  Array.prototype.forEach.call(document.querySelectorAll("img.bico"),function(i){ if(u && i.getAttribute("src")!==u) i.src=u; });
+}
+function isIOS(){ var ua=navigator.userAgent||""; return /iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1); }
+function instLabel(){ return isMobileUA()||isIOS()?"ติดตั้ง Icon ลงหน้าจอ":"ติดตั้ง Icon เครื่อง PC"; }
+function syncInstBtns(){
+  setBtnIcons();
+  var show=!isStandalone();
+  var b=$("btnInst"); if(b) b.hidden=!show;
+  Array.prototype.forEach.call(document.querySelectorAll(".bl"),function(x){ x.textContent=instLabel(); });
+  var c=$("inst-card"); if(c){
+    var mob=isMobileUA()||isIOS();
+    c.querySelector(".nm").textContent=mob?"ติดตั้ง Icon บนหน้าจอโทรศัพท์/แท็บเล็ต":"ติดตั้ง Icon บนเครื่องคอมพิวเตอร์";
+    c.querySelector(".hint").textContent=isStandalone()?"ติดตั้งเป็นแอปบนเครื่องนี้แล้ว (เปิดจากไอคอนบนหน้าจอ)":
+      (mob?"กดแล้วจะได้ไอคอน stock_viewer บนหน้าจอหลักเหมือนแอปทั่วไป Android (Chrome) ติดตั้งได้ทันที ส่วน iPhone/iPad (Safari) ระบบไม่ให้เว็บติดตั้งเอง ปุ่มนี้จะแสดงขั้นตอนให้ทำตาม":
+       "กดแล้วหน้านี้จะถูกติดตั้งเป็นแอป มีไอคอนบนเดสก์ท็อป/เมนู Start เปิดเป็นหน้าต่างของตัวเอง ใช้ได้กับ Microsoft Edge และ Google Chrome");
+    c.style.display=isStandalone()&&false?"none":"";
+  }
+}
+function installPc(){
+  if(instEvt){
+    var ev=instEvt; instEvt=null;
+    ev.prompt();
+    ev.userChoice.then(function(r){ if(r&&r.outcome==="accepted") showMsg("info","กำลังติดตั้ง… เมื่อเสร็จจะมีไอคอน stock_viewer บนเครื่อง (ถ้ามีช่องให้เลือก ติ๊ก \"สร้างทางลัดบนเดสก์ท็อป\" / \"ปักที่แถบงาน\" ได้)"); });
+    return;
+  }
+  var ua=navigator.userAgent||"", edge=/Edg\//.test(ua)||/EdgA\//.test(ua), chrome=/Chrome\//.test(ua)&&!edge&&!/CriOS/.test(ua);
+  var how, head="เบราว์เซอร์ยังไม่ให้ติดตั้งด้วยปุ่มนี้ วิธีติดตั้งเอง:\n";
+  if(isStandalone()){ head=""; how="ติดตั้งเป็นแอปบนเครื่องนี้แล้ว เปิดจากไอคอนบนหน้าจอได้เลย"; }
+  else if(isIOS()){
+    head="iPhone / iPad ไม่อนุญาตให้เว็บติดตั้งเอง ทำตามนี้ (ใช้ Safari จะง่ายที่สุด):\n";
+    how="1) เปิดลิงก์นี้ใน Safari  2) แตะปุ่มแชร์ (ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้น)  3) เลื่อนลงแตะ \"เพิ่มไปยังหน้าจอโฮม\" (Add to Home Screen)  4) แตะ \"เพิ่ม\" — จะได้ไอคอน stock_viewer บนหน้าจอ\nถ้าใช้ Chrome บน iPhone/iPad (iOS 16.4 ขึ้นไป) ให้แตะปุ่มแชร์ที่ช่องที่อยู่เว็บ แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\" เช่นกัน";
+  }
+  else if(isMobileUA()) how="Android (Chrome): แตะ ⋮ (มุมขวาบน) → \"ติดตั้งแอป\" หรือ \"เพิ่มลงในหน้าจอหลัก\" → ติดตั้ง\nถ้าไม่เห็นเมนูนี้ ให้เปิดลิงก์ด้วย Chrome แทนแอปอื่น (เช่น LINE) แล้วลองใหม่";
+  else if(edge) how="Microsoft Edge: คลิก ⋯ (มุมขวาบน) → แอป → ติดตั้งไซต์นี้เป็นแอป (stock_viewer) → กดติดตั้ง แล้วติ๊ก \"สร้างทางลัดบนเดสก์ท็อป\"";
+  else if(chrome) how="Google Chrome: คลิกไอคอนติดตั้งท้ายช่องที่อยู่เว็บ หรือ ⋮ (มุมขวาบน) → แคสต์ บันทึก และแชร์ → ติดตั้งหน้าเว็บเป็นแอป… (stock_viewer) → ติดตั้ง";
+  else how="เบราว์เซอร์นี้ติดตั้งเป็นแอปไม่ได้ ให้เปิดหน้านี้ด้วย Microsoft Edge หรือ Google Chrome";
+  showMsg("info",head+how);
+  if(isIOS() && !isStandalone() && !/CriOS|EdgiOS|FxiOS/.test(ua)){
+    var m=document.querySelector("#msg .msg");
+    if(m){
+      m.insertAdjacentHTML("beforeend",'<div style="margin-top:10px"><button type="button" class="btn btn-p" id="openChrome">เปิดหน้านี้ด้วย Chrome (ถ้าติดตั้ง Chrome ไว้)</button><div class="hint" style="margin-top:6px">ถ้ากดแล้วไม่มีอะไรเกิดขึ้นหรือขึ้นว่าเปิดไม่ได้ แปลว่าเครื่องนี้ยังไม่มี Chrome</div></div>');
+      $("openChrome").onclick=function(){ location.href="googlechromes://"+location.href.replace(/^https?:\/\//,""); };
+    }
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); instEvt=e; syncInstBtns(); });
+window.addEventListener("appinstalled",function(){ instEvt=null; syncInstBtns(); showMsg("info","ติดตั้งแล้ว — เปิดจากไอคอน stock_viewer บนเดสก์ท็อปหรือเมนู Start ได้เลย"); });
+
 /* ===================== แท็บ / เริ่มต้น ===================== */
 $("t-help").innerHTML=HELP_HTML;
 function showTab(t){
@@ -1216,11 +1369,13 @@ function showTab(t){
 }
 Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(b){ b.onclick=function(){ showTab(b.getAttribute("data-t")); }; });
 $("btnUpd").onclick=updateFromCloud;
+$("btnInst").onclick=installPc; $("zauto").onclick=function(){ zSet("auto"); applyZoom(); if($("t-set")&&!$("t-set").hidden) renderSet(); showMsg("info","ผู้ช่วยปรับขนาดแล้ว: "+zAssist().txt); };
+$("zm").onclick=function(){ zStep(-1); }; $("zp").onclick=function(){ zStep(1); };
 function fixHeader(){ document.documentElement.style.setProperty("--hh",$("hd").offsetHeight+"px"); }
 window.addEventListener("resize",fixHeader);
 
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet(); fixHeader();
+renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet(); applyZoom(); syncInstBtns(); fixHeader(); navUpdate();
 if(fromLink){ saveCfg(); showMsg("info","ตั้งค่าโทเคนจากลิงก์แล้ว กด “อัปเดตจากคลาวด์” ได้เลย"); }
 kvGet("cfg").then(function(c){
   if(c && !cfg.token && typeof c.token==="string" && c.token){   // localStorage โดนล้าง แต่ยังมีสำรองอยู่
