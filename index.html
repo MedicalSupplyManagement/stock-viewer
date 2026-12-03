@@ -1399,7 +1399,7 @@ function installPc(){
   m.insertAdjacentHTML("beforeend",'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
     '<button type="button" class="btn btn-p" id="ic-app"><img class="bico" alt="" style="background:#fff;border-radius:8px;margin:-8px 8px -8px -6px">ติดตั้งเป็นแอป (มีไอคอนนก)</button>'+
     '<button type="button" class="btn btn-o" id="ic-url" style="margin:0">ดาวน์โหลดทางลัดวางบนเดสก์ท็อป (.url)</button></div>'+
-    '<div class="hint" style="margin-top:8px"><b>ติดตั้งเป็นแอป</b>: เปิดเป็นหน้าต่างของตัวเอง มีไอคอนบนเมนู Start/แถบงาน และเลือกสร้างทางลัดบนเดสก์ท็อปได้ในหน้าต่างติดตั้ง<br><b>ทางลัด (.url)</b>: ได้ไฟล์ทางลัดเปิดหน้านี้ในเบราว์เซอร์ปกติ วางบนเดสก์ท็อปได้เลย<br>อีกวิธี: ลากไอคอนกุญแจ/ข้างช่องที่อยู่เว็บไปวางบนเดสก์ท็อป</div>');
+    '<div class="hint" style="margin-top:8px"><b>ติดตั้งเป็นแอป</b>: ในกล่องที่เด้งขึ้น ให้ติ๊ก <b>Create Desktop shortcut</b> เพื่อให้มีไอคอนบนเดสก์ท็อป · เปิดเป็นหน้าต่างของตัวเอง มีไอคอนบนเมนู Start/แถบงาน และเลือกสร้างทางลัดบนเดสก์ท็อปได้ในหน้าต่างติดตั้ง<br><b>ทางลัด (.url)</b>: ได้ไฟล์ทางลัดเปิดหน้านี้ในเบราว์เซอร์ปกติ วางบนเดสก์ท็อปได้เลย<br>อีกวิธี: ลากไอคอนกุญแจ/ข้างช่องที่อยู่เว็บไปวางบนเดสก์ท็อป</div>');
   setBtnIcons();
   $("ic-app").onclick=installApp; $("ic-url").onclick=dlUrlShortcut;
   window.scrollTo(0,0);
