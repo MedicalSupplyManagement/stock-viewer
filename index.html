@@ -513,7 +513,7 @@ function renderPo(){
   var rows=all.filter(function(r){
     if(eff!=="*" && poTypeKey(r.po_type_id)!==eff) return false;
     if(!term) return true;
-    return [r.stock_po_no,r.item_name,r.brand_name,r.stock_vendor_name,r.item_id].some(function(v){ return v!=null && String(v).toLowerCase().indexOf(term)>=0; });
+    return [r.stock_po_no,r.item_name,r.brand_name,tradeOf(r.item_id),r.stock_vendor_name,r.item_id].some(function(v){ return v!=null && String(v).toLowerCase().indexOf(term)>=0; });
   });
   var byDateNo=function(a,b){
     var da=a.po_date||"", db=b.po_date||"";
@@ -532,7 +532,7 @@ function renderPo(){
   var set={}, total=0, y=0;
   rows.forEach(function(r){ set[r.stock_po_no]=1; total+=num(r.stock_po_total); if(String(r.note||"").toUpperCase()==="Y") y++; });
   var topts=[["*","ทั้งหมด"]].concat(types.map(function(k){ return [k,poTypeLabel(k)]; }));
-  var h=searchBox("po","ค้นหาเลขที่ PO / ชื่อยา / ผู้ขาย",V.term);
+  var h=searchBox("po","ค้นหาเลขที่ PO / ชื่อยา / ชื่อการค้า / ผู้ขาย",V.term);
   h+='<div class="frow"><div>'+selHtml("sel-posort","เรียงตาม",PO_SORTS,V.sort)+'</div><div>'+selHtml("sel-potype","ประเภทใบสั่งซื้อ",topts,eff)+'</div></div>';
   h+='<div class="leg">สีเลขที่ PO: <i class="mo0">เดือนนี้</i><i class="mo1">1 เดือนก่อน</i><i class="mo2">2 เดือนก่อน</i><i class="mo3">3 เดือนก่อน</i></div>';
   h+=chipsHtml([["รายการยา",fmtNum(rows.length,0)],["เลขที่ PO",fmtNum(Object.keys(set).length,0)],["ติดธง Y",fmtNum(y,0)],["มูลค่ารวม",fmtNum(Math.round(total),0)]]);
@@ -584,7 +584,7 @@ function renderPend(){
     if(effWh!==0 && r.warehouse_id!==effWh) return false;
     if(V.deps.length && V.deps.indexOf(r.department_name)<0) return false;
     if(!term) return true;
-    return [r.item_name,r.item_code,r.subdraw_id,r.department_name].some(function(v){ return v!=null && String(v).toLowerCase().indexOf(term)>=0; });
+    return [r.item_name,r.item_code,tradeOf(r.item_id!=null?r.item_id:r.item_code),r.subdraw_id,r.department_name].some(function(v){ return v!=null && String(v).toLowerCase().indexOf(term)>=0; });
   }).sort(function(a,b){
     return thCmp(a.warehouse_name,b.warehouse_name)||thCmp(a.department_name,b.department_name)||
            (num(a.subdraw_id)-num(b.subdraw_id))||thCmp(a.item_name,b.item_name);
@@ -592,7 +592,7 @@ function renderPend(){
   var docs={}; rows.forEach(function(r){ docs[r.subdraw_id]=1; });
   var wopts=[["0","ทุกคลังใหญ่"]].concat(whKeys.map(function(k){ return [String(k),whs[k]]; }));
   var depLabel=V.deps.length===0?"ทุกคลังย่อย":(V.deps.length===1?V.deps[0]:(V.deps.length+" คลังย่อย"));
-  var h=searchBox("pend","ค้นหาชื่อยา / รหัส / เลขที่ใบเบิก",V.term);
+  var h=searchBox("pend","ค้นหาชื่อยา / ชื่อการค้า / รหัส / เลขที่ใบเบิก",V.term);
   h+='<div class="frow"><div><label for="d-from">ตั้งแต่วันที่</label><input class="fld" type="date" id="d-from" value="'+esc(V.from)+'"></div>'+
      '<div><label for="d-to">ถึงวันที่</label><input class="fld" type="date" id="d-to" value="'+esc(V.to)+'"></div></div>';
   h+='<div class="frow"><div>'+selHtml("sel-pwh","คลังใหญ่",wopts,effWh)+'</div></div>';
@@ -644,6 +644,7 @@ function buildIndex(s){
   (s.draws||[]).forEach(function(r){ var k=num(r.item_id); (drawMap[k]=drawMap[k]||[]).push(r); });
   (s.disp||[]).forEach(function(a){ var k=String(a[0]); (dispMap[k]=dispMap[k]||[]).push(a); });
 }
+function tradeOf(id){ var i=infoMap[num(id)], t=i&&i.trade_name?String(i.trade_name).trim():""; return (t&&t!=="-")?t:""; }
 function hasInfo(id){ return !snap || !(snap.info&&snap.info.length) || !!infoMap[id]; }   // ชุดข้อมูลเก่าที่ยังไม่มี info: แสดงปุ่มไว้ก่อน
 function cleanDate(s){ var v=str(s); if(!v||v.length<4) return null; return (+v.slice(0,4)<1900)?null:v; }
 function dashN(v){ var s=str(v); return (s==null||s==="-")?null:s; }
@@ -892,13 +893,13 @@ function renderSc(){
      return '<button type="button" data-w="'+o[0]+'"'+(V.wh===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>';
   var drug=V.sel!=null?SC_C.byId[V.sel]:null;
   if(!drug){
-    h+=searchBox("sc","ค้นหาชื่อยา / รหัส",V.term);
-    if(!term){ h+='<div class="empty">พิมพ์ชื่อหรือรหัสยา แล้วแตะเลือกเพื่อดูสต๊อกการ์ด</div>'; }
+    h+=searchBox("sc","ค้นหาชื่อยา / ชื่อการค้า / รหัส",V.term);
+    if(!term){ h+='<div class="empty">พิมพ์ชื่อยา ชื่อการค้า หรือรหัสยา แล้วแตะเลือกเพื่อดูสต๊อกการ์ด</div>'; }
     else{
-      var m=SC_C.drugs.filter(function(d){ return (d.name.toLowerCase().indexOf(term)>=0||d.code.toLowerCase().indexOf(term)>=0) && scHas(d.id,whs); });
+      var m=SC_C.drugs.filter(function(d){ return (d.name.toLowerCase().indexOf(term)>=0||d.code.toLowerCase().indexOf(term)>=0||tradeOf(d.id).toLowerCase().indexOf(term)>=0) && scHas(d.id,whs); });
       h+='<div class="meta" style="margin:6px 0">พบ '+fmtNum(m.length,0)+' รายการ'+(m.length>40?' (แสดง 40 แรก — พิมพ์เพิ่มเพื่อกรอง)':'')+'</div>';
       m.slice(0,40).forEach(function(d){
-        h+='<div class="card scpick" data-i="'+d.id+'" style="cursor:pointer"><b>'+esc(d.name)+'</b><div class="meta">รหัส '+esc(d.code)+' · หน่วย '+esc(d.unit||"—")+'</div></div>';
+        h+='<div class="card scpick" data-i="'+d.id+'" style="cursor:pointer"><b>'+esc(d.name)+'</b><div class="meta">รหัส '+esc(d.code)+' · หน่วย '+esc(d.unit||"—")+'</div>'+(tradeOf(d.id)&&tradeOf(d.id).toLowerCase()!==d.name.toLowerCase()?'<div class="meta">ชื่อการค้า: '+esc(tradeOf(d.id))+'</div>':"")+'</div>';
       });
     }
   }else{
