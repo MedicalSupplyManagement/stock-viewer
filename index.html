@@ -433,6 +433,7 @@ function renderLots(){
   var match=function(d){
     if(!term) return true;
     if(d.itemName.toLowerCase().indexOf(term)>=0 || String(d.itemId).indexOf(term)>=0) return true;
+    var inf=infoMap[d.itemId]; if(inf && inf.trade_name && String(inf.trade_name).toLowerCase().indexOf(term)>=0) return true;
     return d.lots.some(function(l){ return (l.lotNo||"").toLowerCase().indexOf(term)>=0; });
   };
   var base=V.showExpired?drugs:getDrugsNoExp();
@@ -441,7 +442,7 @@ function renderLots(){
   rows.forEach(function(d){ lots+=d.lotCount; d.lots.forEach(function(l){ var dd=daysTo(l.expire); if(dd!=null && dd>=0 && dd<=180) soon++; }); });
   // นับล็อตหมดอายุจากชุดเต็มเสมอ (แม้ซ่อนอยู่) จะได้รู้ว่ามีที่ถูกซ่อนกี่ล็อต
   drugs.filter(function(d){ return statusOk(d) && match(d); }).forEach(function(d){ d.lots.forEach(function(l){ var dd=daysTo(l.expire); if(dd!=null && dd<0) expired++; }); });
-  var h=searchBox("lots","ค้นหาชื่อยา / รหัส / เลขล็อต",V.term);
+  var h=searchBox("lots","ค้นหาชื่อยา / ชื่อการค้า / รหัส / เลขล็อต",V.term);
   h+='<div class="tgs"><button type="button" class="tg'+(V.showExpired?' on':'')+'" id="tg-exp">'+(V.showExpired?'👁 แสดงล็อตหมดอายุ':'🚫 ซ่อนล็อตหมดอายุ')+'</button>'+
      '<button type="button" class="tg inact'+(V.showInactive?' on':'')+'" id="tg-inact">'+(V.showInactive?'☑ รวมรหัสที่ปิด (ไม่ใช่ Y)':'☐ เฉพาะเปิดรหัส = Y')+'</button></div>';
   h+='<div style="margin-top:8px">'+selHtml("sel-lsort","เรียงตาม",LOT_SORTS,V.sort)+'</div>';
@@ -452,6 +453,7 @@ function renderLots(){
     var st=d.useStatus; var cls=st==="Y"?"y":(st==="N"?"n":"");
     h+='<div class="card dc '+rem.level+'"><div class="dh"><div class="nm">'+esc(d.itemName)+'</div>'+
        '<div class="meta">รหัส '+d.itemId+' · '+d.lotCount+' ล็อต · หน่วย '+esc(d.unit||"—")+'</div>'+
+       (function(){ var i=infoMap[d.itemId], t=i&&i.trade_name?String(i.trade_name).trim():""; return (t&&t!=="-"&&t.toLowerCase()!==String(d.itemName).toLowerCase())?'<div class="meta">ชื่อการค้า: '+esc(t)+'</div>':""; })()+
        '<span class="pill '+cls+'">เปิดรหัส = '+esc(st||"—")+'</span></div><div class="db">'+
        '<div class="row" style="margin-top:0"><div style="flex:3"><div class="lb">คงเหลือรวม</div><div class="big">'+esc(pk.main)+'</div>'+(pk.sub?'<div class="meta">'+esc(pk.sub)+'</div>':'')+'</div>'+
        '<div style="flex:2"><div class="lb">ล็อตใกล้หมดอายุ</div><div class="val">'+esc(fmtDate(d.nearest))+'</div></div></div>'+
