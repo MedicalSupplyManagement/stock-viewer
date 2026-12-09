@@ -145,6 +145,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .rqt th.rqn{z-index:3;background:#e6f4f1}
 .rqt tr:nth-child(even) td{background:#f7fafb}
 .rqt tr:nth-child(even) td.rqn{background:#f7fafb}
+.rqt td.ctb{color:#1d4ed8}
+.ctf{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.ctf button{flex:0 0 auto;border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;font-family:inherit}
+.ctf button.on{background:var(--pri);color:#fff}
+.ctp{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:2px 6px 2px 0}
+.ctp.g{background:#e8f5e9;color:#2e7d32}.ctp.w{background:#fff3e0;color:#b26a00}.ctp.b{background:#fdecea;color:#c62828}
+.ctbar{height:6px;border-radius:3px;background:#e5e7eb;margin:6px 0 4px;overflow:hidden}.ctbar i{display:block;height:100%}
 .seg{display:inline-flex;border:1px solid var(--pri);border-radius:9px;overflow:hidden}
 .seg button{border:0;background:#fff;color:var(--pri);padding:5px 11px;font-size:12.5px;font-weight:700;font-family:inherit}
 .seg button.on{background:var(--pri);color:#fff}
@@ -222,6 +229,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   <button data-t="pend">ค้างจ่ายยา</button>
   <button data-t="sc">สต๊อกการ์ด</button>
   <button data-t="rq">Request</button>
+  <button data-t="ct">สัญญา</button>
   <button data-t="help">วิธีใช้</button>
   <button data-t="set">ตั้งค่า</button>
 </nav><button type="button" class="nv nvl" id="nvl" aria-label="เลื่อนเมนูไปทางซ้าย">‹</button><button type="button" class="nv nvr" id="nvr" aria-label="เลื่อนเมนูไปทางขวา">›</button></div>
@@ -232,6 +240,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center}
   <section id="t-pend" hidden></section>
   <section id="t-sc" hidden></section>
   <section id="t-rq" hidden></section>
+  <section id="t-ct" hidden></section>
   <section id="t-help" hidden></section>
   <section id="t-set" hidden></section>
 </main>
@@ -971,6 +980,155 @@ function renderSc(){
     Array.prototype.forEach.call(el.querySelectorAll(".sc-more"),function(b){ b.onclick=function(){ V.limit+=150; renderSc(); }; });
   }
 }
+
+/* ===================== สัญญา e-bidding (ยา) — อ่านจากสำเนา snap.ct ===================== */
+var CTV={term:"",limit:60,flt:"active"};
+var CT_IDX={ref:null,by:{}};
+function ctToday(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+function ctD10(v){ v=v==null?"":String(v); return v.length>=10?v.slice(0,10):v; }
+function ctDays(r,today){
+  var e=ctD10(r.e); if(e.length<10) return null;
+  var p=e.split("-"); var d=new Date(+p[0],+p[1]-1,+p[2]); if(isNaN(d)) return null;
+  return Math.round((d-today)/86400000);
+}
+function ctExpired(r,today){ var d=ctDays(r,today); return (d==null?0:d)<0; }
+function ctDepleted(r){ return r.rem!=null && num(r.rem)<=0; }
+function ctActive(r,today){ return !ctExpired(r,today) && !ctDepleted(r); }
+function ctUsedPct(r){ return (r.max==null||num(r.max)<=0)?null:(num(r.po)/num(r.max)*100); }
+function ctIndex(){
+  var src=(snap&&snap.ct)||[];
+  if(CT_IDX.ref===src) return CT_IDX.by;
+  var by={}; src.forEach(function(r){ (by[r.iid]=by[r.iid]||[]).push(r); });
+  CT_IDX={ref:src,by:by}; return by;
+}
+function ctBest(iid,today){
+  var l=ctIndex()[iid]; if(!l||!l.length) return null;
+  var byB=function(a,b){ return String(b.b).localeCompare(String(a.b)); };
+  var act=l.filter(function(r){ return ctActive(r,today); }).sort(byB); if(act.length) return act[0];
+  var live=l.filter(function(r){ return !ctExpired(r,today); }).sort(byB); if(live.length) return live[0];
+  return l.slice().sort(function(a,b){ return String(b.e).localeCompare(String(a.e)); })[0];
+}
+/* เติมช่องสัญญาในหน้า Request ด้วย item_id: มีครบทั้ง 3 ช่อง → ไม่เติม · เติมเฉพาะช่องที่ว่าง */
+function ctFill(iid,no,b,e,today){
+  if(no&&b&&e) return null;
+  var l=ctIndex()[iid]; if(!l||!l.length) return null;
+  var c=null;
+  if(no){ for(var i=0;i<l.length;i++){ if(l[i].no===no){ c=l[i]; break; } } }
+  else c=ctBest(iid,today);
+  if(!c) return null;
+  return {no:no||c.no,b:b||c.b,e:e||c.e};
+}
+function ctMatch(r,t){
+  if(!t) return true;
+  return [r.iid,r.ic,r.name,r.trade,r.acc,r.no,r.v,r.egp,r.pjt,r.fdetail,r.udetail].some(function(v){ return v!=null && String(v).toLowerCase().indexOf(t)>=0; });
+}
+
+/* ---- ส่งออกสัญญา e-bidding: แชร์ (LINE/Drive) / .xlsx / .csv เหมือนหน้า Request ---- */
+var CT_HEAD=[["ชื่อยา",38],["หมดสัญญา",10],["วันคงเหลือ",10],["รหัสพัสดุ (item_id)",12],["ชื่อการค้า",30],["บัญชียา",24],["สถานะยา",10],["ต้นทุนยา",12],["เลขที่สัญญา",14],["วันทำสัญญา",12],["วันเริ่มต้น",12],["วันสิ้นสุด",12],["บริษัทคู่สัญญา",32],["ปริมาณตามสัญญา",14],["สั่งแล้ว",12],["คงเหลือ",12],["หน่วย",12],["ราคา/หน่วย",12],["มูลค่าสัญญารวม",16],["สั่งแล้ว (%)",10],["เลขที่ EGP",14],["เลขที่ PJT",14],["ED/NED",8],["รหัสยา (icode)",14],["จำนวนแถม (ผูกสัญญา)",14],["หน่วยของแถม",12],["เงื่อนไขแถม (ผูกสัญญา)",50],["จำนวนแถม (ไม่ผูก)",14],["หน่วยของแถม (ไม่ผูก)",12],["แถมไม่ผูกกับเลขที่สั่งซื้อ/สัญญา",50]];
+function ctRows(list){
+  var today=ctToday(), flt={active:"ยังไม่หมด (วัน+จำนวน)",near:"ใกล้หมด ≤ 90 วัน",dateOut:"หมดตามวัน",qtyOut:"จำนวนหมดก่อนสัญญา",free:"มีของแถม",all:"ทั้งหมด"}[CTV.flt]||"";
+  var rows=[["รายงานสัญญาจัดซื้อยา e-bidding"],["ส่งออกเมื่อ "+fmtDT(new Date())+" · "+list.length+" รายการ · ตัวกรอง: "+flt+(CTV.term?" · ค้นหา: "+CTV.term:"")],[],CT_HEAD.map(function(h){ return h[0]; })];
+  var N=function(v){ return v==null?"":Number(v); };
+  list.forEach(function(r){
+    var d=ctDays(r,today), pct=ctUsedPct(r);
+    rows.push([r.name,ctExpired(r,today)?"Y":"N",d==null?"":d,r.iid,r.trade||"",r.acc||"",r.dstat||"",N(r.cost),r.no,fmtDate(r.cd),fmtDate(r.b),fmtDate(r.e),r.v||"",N(r.max),N(r.po),N(r.rem),r.unit||"",N(r.p),N(r.total),pct==null?"":Math.round(pct*10)/10,
+      r.egp||"",r.pjt||"",r.ed&&r.ed!=="-"?r.ed:"",r.ic||"",num(r.fq)>0?num(r.fq):"",r.fu||"",String(r.fdetail||"").replace(/ \| /g,"\n"),num(r.uq)>0?num(r.uq):"",r.uu||"",String(r.udetail||"").replace(/ \| /g,"\n")]);
+  });
+  return rows;
+}
+function ctList(){
+  var today=ctToday(), t=CTV.term.toLowerCase();
+  var flt={active:function(r){ return ctActive(r,today); },near:function(r){ var d=ctDays(r,today); return d!=null&&d>=0&&d<=90; },dateOut:function(r){ return ctExpired(r,today); },qtyOut:function(r){ return !ctExpired(r,today)&&ctDepleted(r); },free:function(r){ return num(r.fq)>0||num(r.uq)>0; },all:function(){ return true; }};
+  return (snap.ct||[]).filter(function(r){ return ctMatch(r,t); }).filter(flt[CTV.flt]||flt.active).sort(function(a,b){
+    var ea=ctExpired(a,today), eb=ctExpired(b,today); if(ea!==eb) return ea?1:-1;
+    var da=ctDays(a,today), db=ctDays(b,today); da=da==null?99999:da; db=db==null?99999:db; return ea?(db-da):(da-db);
+  });
+}
+function ctFile(list,kind){
+  var rows=ctRows(list), d=new Date(), z=function(n){ return (n<10?"0":"")+n; };
+  var base="Contracts_ebidding_"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes());
+  if(kind==="csv"){
+    var q=function(t){ t=String(t==null?"":t); return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t; };
+    return {name:base+".csv",blob:new Blob(["﻿"+rows.map(function(r){ return r.map(q).join(","); }).join("\r\n")],{type:"text/csv;charset=utf-8"})};
+  }
+  return {name:base+".xlsx",blob:xlsxBlob(rows,CT_HEAD.map(function(h){ return h[1]; }),3,"Contracts")};
+}
+function ctExport(kind){
+  var list=ctList();
+  if(kind!=="share"){ rqDownload(ctFile(list,kind)); return; }
+  var f=ctFile(list,"xlsx"), file=null;
+  try{ file=new File([f.blob],f.name,{type:f.blob.type}); }catch(e){}
+  var ok=false;
+  try{ ok=!!(file&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))); }catch(e){}
+  if(!ok){
+    rqDownload(f);
+    showMsg("info","เบราว์เซอร์นี้แชร์ไฟล์ตรง ๆ ไม่ได้ จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน (โฟลเดอร์ดาวน์โหลด) — เปิดไฟล์นั้นแล้วแชร์ไป LINE / Drive ต่อได้");
+    return;
+  }
+  navigator.share({files:[file],title:"สัญญา e-bidding"}).catch(function(e){
+    if(e&&e.name==="AbortError") return;
+    rqDownload(f);
+    showMsg("info","แชร์ไม่สำเร็จ ("+(e&&e.name||"error")+") จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน — เปิดไฟล์นั้นแล้วแชร์ต่อได้");
+  });
+}
+function renderCt(){
+  var el=$("t-ct"); if(!el) return;
+  if(!snap){ el.innerHTML=noData(); return; }
+  var all=snap.ct||[];
+  if(!all.length){ el.innerHTML='<div class="empty">ชุดข้อมูลนี้ยังไม่มีสัญญา e-bidding\nผู้ดูแลต้องเปิดแอป stock_viewer ต่อ VPN ฐานคลังกด ขั้นที่ 1 แล้ว ส่งขึ้นคลาวด์ จากนั้นกด “อัปเดตจากคลาวด์” ที่หน้านี้</div>'; return; }
+  var V=CTV, today=ctToday(), t=V.term.toLowerCase();
+  var base=all.filter(function(r){ return ctMatch(r,t); });
+  var flt={
+    active:function(r){ return ctActive(r,today); },
+    near:function(r){ var d=ctDays(r,today); return d!=null&&d>=0&&d<=90; },
+    dateOut:function(r){ return ctExpired(r,today); },
+    qtyOut:function(r){ return !ctExpired(r,today)&&ctDepleted(r); },
+    free:function(r){ return num(r.fq)>0||num(r.uq)>0; },
+    all:function(){ return true; }
+  };
+  var list=base.filter(flt[V.flt]||flt.active).sort(function(a,b){
+    var ea=ctExpired(a,today), eb=ctExpired(b,today);
+    if(ea!==eb) return ea?1:-1;
+    var da=ctDays(a,today), db=ctDays(b,today); da=da==null?99999:da; db=db==null?99999:db;
+    return ea?(db-da):(da-db);
+  });
+  var cons={}; list.forEach(function(r){ cons[r.no]=1; });
+  var h=searchBox("ct","ค้นหาชื่อยา / ชื่อการค้า / รหัส / เลขที่สัญญา / บริษัท / EGP / PJT / เงื่อนไขแถม",V.term);
+  h+='<div class="ctf" id="ct-f">'+[["active","ยังไม่หมด (วัน+จำนวน)"],["near","ใกล้หมด ≤ 90 วัน"],["dateOut","หมดตามวัน"],["qtyOut","จำนวนหมดก่อนสัญญา"],["free","มีของแถม"],["all","ทั้งหมด"]].map(function(o){
+    return '<button type="button" data-f="'+o[0]+'"'+(V.flt===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>';
+  h+=chipsHtml([["รายการที่แสดง",fmtNum(list.length,0)],["สัญญา",fmtNum(Object.keys(cons).length,0)],["ยังไม่หมด",fmtNum(base.filter(flt.active).length,0)],["ใกล้หมด ≤ 90 วัน",fmtNum(base.filter(flt.near).length,0)],["จำนวนหมดก่อนสัญญา",fmtNum(base.filter(flt.qtyOut).length,0)]]);
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button type="button" class="btn btn-o" id="ct-share" style="margin:0">แชร์ (LINE / Drive)</button><button type="button" class="btn btn-o" id="ct-xlsx" style="margin:0">ดาวน์โหลด Excel (.xlsx)</button><button type="button" class="btn btn-o" id="ct-csv" style="margin:0">ดาวน์โหลด CSV</button></div>';
+  h+='<div class="meta" style="margin:0 0 6px">ทั้งหมด '+fmtNum(all.length,0)+' รายการ · วันคงเหลือคำนวณจากวันนี้ ('+esc(fmtDate(today.getFullYear()+"-"+("0"+(today.getMonth()+1)).slice(-2)+"-"+("0"+today.getDate()).slice(-2)))+')</div>';
+  if(!list.length) h+='<div class="empty">ไม่พบรายการตามเงื่อนไข</div>';
+  list.slice(0,V.limit).forEach(function(r){
+    var d=ctDays(r,today), exp=ctExpired(r,today), pct=ctUsedPct(r), dep=ctDepleted(r);
+    var dc=exp?"b":((d!=null&&d<=90)?"w":"g"), rc=dep?"b":((pct!=null&&pct>=90)?"w":"g");
+    var dtx=d==null?"ไม่ทราบวันสิ้นสุด":(exp?("หมดสัญญามาแล้ว "+fmtNum(-d,0)+" วัน"):("เหลือ "+fmtNum(d,0)+" วัน"));
+    var rtx=r.max==null?"ไม่มีปริมาณตามสัญญา":(dep?"จำนวนหมดแล้ว":("คงเหลือ "+fmtNum(r.rem,2)+" "+(r.unit||"")));
+    var barC=rc==="b"?"#c62828":(rc==="w"?"#b26a00":"#2e7d32");
+    h+='<div class="card dc"><div class="nm">'+esc(r.name)+'</div>'+(r.trade?'<div class="meta">ชื่อการค้า: '+esc(r.trade)+'</div>':'')+
+       '<div class="meta">รหัส '+esc(r.iid)+(r.ed&&r.ed!=="-"?' · '+esc(r.ed):'')+(r.dstat?' · '+esc(r.dstat):'')+'</div><hr style="margin:10px 0">'+
+       '<div><b>'+esc(r.no)+'</b> · '+esc(r.v)+'</div>'+
+       '<div class="meta">'+esc(fmtDate(r.b))+' – '+esc(fmtDate(r.e))+'</div>'+
+       '<div style="margin-top:6px"><span class="ctp '+dc+'">'+esc(dtx)+'</span><span class="ctp '+rc+'">'+esc(rtx)+'</span></div>'+
+       (r.max!=null&&num(r.max)>0?'<div class="ctbar"><i style="width:'+Math.max(0,Math.min(100,pct||0))+'%;background:'+barC+'"></i></div>':'')+
+       '<div class="meta">ตามสัญญา '+esc(fmtNum(r.max,2))+' · สั่งแล้ว '+esc(fmtNum(r.po,2))+(pct==null?'':' ('+esc(fmtNum(pct,1))+'%)')+' · คงเหลือ '+esc(fmtNum(r.rem,2))+' '+esc(r.unit||"")+'</div>'+
+       '<div class="meta">ราคา/หน่วย '+esc(fmtNum(r.p,2))+' · มูลค่าสัญญา '+esc(fmtNum(r.total,2))+' บาท · ต้นทุน HOSxP '+esc(fmtNum(r.cost,2))+'</div>'+
+       ((r.egp||r.pjt)?'<div class="meta">EGP '+esc(r.egp||"—")+' · PJT '+esc(r.pjt||"—")+'</div>':'')+
+       (num(r.fq)>0?'<div class="meta" style="margin-top:6px;color:#0b3c49">แถม (ผูกสัญญา) '+esc(fmtNum(r.fq,2))+' '+esc(r.fu||"")+'<br>'+esc(r.fdetail).replace(/ \| /g,"<br>")+'</div>':'')+
+       (num(r.uq)>0?'<div class="meta" style="margin-top:6px">แถมไม่ผูกสัญญา '+esc(fmtNum(r.uq,2))+' '+esc(r.uu||"")+'<br>'+esc(r.udetail).replace(/ \| /g,"<br>")+'</div>':'')+
+       '</div>';
+  });
+  if(list.length>V.limit) h+='<div style="text-align:center;margin:10px 0"><button type="button" class="btn btn-o" id="ct-more">แสดงเพิ่ม</button></div>';
+  el.innerHTML=h;
+  bindSearch("ct",V,renderCt);
+  Array.prototype.forEach.call(el.querySelectorAll("#ct-f button"),function(b){ b.onclick=function(){ V.flt=b.getAttribute("data-f"); V.limit=60; renderCt(); }; });
+  var mo=$("ct-more"); if(mo) mo.onclick=function(){ V.limit+=100; renderCt(); };
+  $("ct-share").onclick=function(){ ctExport("share"); };
+  $("ct-xlsx").onclick=function(){ ctExport("xlsx"); };
+  $("ct-csv").onclick=function(){ ctExport("csv"); };
+}
+
 /* ===================== แท็บ Request ประจำเดือน (อ่านจากสำเนา snap.rq — A ขั้นที่ 1 / B ขั้นที่ 2) ===================== */
 var RQV={term:"",ed:"all",zone:"",off:"",limit:100};
 var RQ_C={ref:null,rows:[],hasHx:false};
@@ -978,15 +1136,18 @@ var RQ_DEPT=["SUB : OPD1 วิจัย","SUB : OPD1 9 ชั้น","SUB : OPD
 function rqStore(){ return (snap&&snap.rq&&snap.rq.rows)?snap.rq:null; }
 function rqSplit(t){ var seen={},out=[]; String(t||"").split(",").forEach(function(x){ x=x.trim(); if(!x||x==="0"||seen[x]) return; seen[x]=1; out.push(x); }); return out; }
 function rqBuild(rq){
-  if(RQ_C.ref===rq) return;
+  if(RQ_C.ref===rq && RQ_C.ct===(snap&&snap.ct)) return;
   var hxm={}, hasHx=Array.isArray(rq.hx);
   if(hasHx) rq.hx.forEach(function(h){ hxm[String(h[0])]=h; });
-  var S=function(v){ return v==null?"":String(v); };
+  var S=function(v){ return v==null?"":String(v); }, today0=ctToday();
   var rows=rq.rows.map(function(a){
     var r={id:num(a[0]),name:S(a[1]),unit:S(a[2]),trade:S(a[3]),cno:S(a[4]),cb:S(a[5]),ce:S(a[6]),ed:S(a[7]),off:S(a[8]),pack:num(a[9]),
       price:a[10]==null?null:num(a[10]),vendor:S(a[11]),po:S(a[12]),pt:S(a[13]),pc:S(a[14]),un:S(a[15]),d3:num(a[16]),d1:num(a[17]),ic:S(a[18]),
       sub:S(a[19]),zone:S(a[20]),remP:num(a[21]),remQ:a[22]==null?null:num(a[22]),dept:[]};
     for(var i=0;i<12;i++) r.dept.push(num(a[23+i]));
+    var cf=ctFill(r.id,r.cno,r.cb,r.ce,today0);
+    r.cfl={no:false,b:false,e:false};
+    if(cf){ if(!r.cno&&cf.no){ r.cno=cf.no; r.cfl.no=true; } if(!r.cb&&cf.b){ r.cb=cf.b; r.cfl.b=true; } if(!r.ce&&cf.e){ r.ce=cf.e; r.cfl.e=true; } }
     var m=[0,0,0,0,0,0], tot=0, dn="";
     rqSplit(r.ic).forEach(function(ic){
       var h=hxm[ic]; if(!h) return;
@@ -998,7 +1159,7 @@ function rqBuild(rq){
     return r;
   });
   rows.sort(function(a,b){ return a.name<b.name?-1:(a.name>b.name?1:0); });
-  RQ_C={ref:rq,rows:rows,hasHx:hasHx};
+  RQ_C={ref:rq,ct:(snap&&snap.ct),rows:rows,hasHx:hasHx};
 }
 function rqCols(){
   var hx=function(f){ return function(r){ return RQ_C.hasHx?f(r):"—"; }; };
@@ -1028,9 +1189,9 @@ function rqCols(){
   c.push(["HOSxP (6M/6)/แพ็ค",100,1,hx(function(r){ return n(r.tot/6); })]);
   c.push(["ZONE",110,0,function(r){ return r.zone; }]);
   c.push(["SUBZONE",110,0,function(r){ return r.sub; }]);
-  c.push(["เลขที่สัญญา",120,0,function(r){ return r.cno; }]);
-  c.push(["วันที่เริ่มสัญญา",92,0,function(r){ return r.cb?fmtDate(r.cb):"—"; }]);
-  c.push(["วันที่สิ้นสุดสัญญา",96,0,function(r){ return r.ce?fmtDate(r.ce):"—"; }]);
+  c.push(["เลขที่สัญญา",120,0,function(r){ return r.cno; },function(r){ return r.cfl&&r.cfl.no; }]);
+  c.push(["วันที่เริ่มสัญญา",92,0,function(r){ return r.cb?fmtDate(r.cb):"—"; },function(r){ return r.cfl&&r.cfl.b; }]);
+  c.push(["วันที่สิ้นสุดสัญญา",96,0,function(r){ return r.ce?fmtDate(r.ce):"—"; },function(r){ return r.cfl&&r.cfl.e; }]);
   for(var d=0;d<12;d++) (function(d){ c.push([RQ_DEPT[d],104,1,function(r){ return n(r.dept[d]); }]); })(d);
   return c;
 }
@@ -1061,7 +1222,7 @@ function renderRq(){
   var ol=Object.keys(offs).sort();
   if(V.off && V.off!=="\u0001" && !offs[V.off]) V.off="";
   var h='<div class="meta" style="margin:2px 0 8px">คลังใหญ่ (คลังยา) · ข้อมูลคลังดึงเมื่อ '+esc(fmtDT(rq.at))+' · อ้างอิงวันที่ '+esc(fmtDate(String(rq.ds||"")))+
-    '<br>ยอดใช้จริง HOSxP 6 เดือน: '+(RQ_C.hasHx&&rq.hx_at?('ดึงเมื่อ '+esc(fmtDT(rq.hx_at))):'<b style="color:var(--warn)">ยังไม่ได้ดึง (ขั้นที่ 2) — คอลัมน์ HOSxP แสดง —</b>')+'</div>';
+    (RQ_C.rows.some(function(r){ return r.cfl&&(r.cfl.no||r.cfl.b||r.cfl.e); })?'<br><span style="color:#1d4ed8">ตัวอักษรสีน้ำเงิน = เติมจากสัญญา e-bidding ด้วยรหัสสินค้า</span>':'')+'<br>ยอดใช้จริง HOSxP 6 เดือน: '+(RQ_C.hasHx&&rq.hx_at?('ดึงเมื่อ '+esc(fmtDT(rq.hx_at))):'<b style="color:var(--warn)">ยังไม่ได้ดึง (ขั้นที่ 2) — คอลัมน์ HOSxP แสดง —</b>')+'</div>';
   h+=searchBox("rq","ค้นหาชื่อรายการ / ชื่อการค้า / รหัสสินค้า / icode",V.term);
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><div class="seg" id="rq-ed">'+[["all","ทั้งหมด"],["ED","ED"],["NED","NED"],["-","ไม่ระบุ"]].map(function(o){
     return '<button type="button" data-e="'+o[0]+'"'+(V.ed===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>'+
@@ -1073,7 +1234,7 @@ function renderRq(){
   else{
     var show=list.slice(0,V.limit);
     h+='<div class="rqw"><table class="rqt"><thead><tr><th class="rqn">ชื่อรายการ</th>'+cols.map(function(c){ return '<th style="min-width:'+c[1]+'px">'+esc(c[0])+'</th>'; }).join("")+'</tr></thead><tbody>'+
-      show.map(function(r,i){ return '<tr><td class="rqn">'+esc(r.name)+'</td>'+cols.map(function(c){ return '<td'+(c[2]?' class="r"':'')+'>'+esc(c[3](r,i))+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table></div>';
+      show.map(function(r,i){ return '<tr><td class="rqn">'+esc(r.name)+'</td>'+cols.map(function(c){ var k=(c[2]?"r":"")+((c[4]&&c[4](r))?" ctb":""); return '<td'+(k?' class="'+k+'"':'')+'>'+esc(c[3](r,i))+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table></div>';
     if(list.length>V.limit) h+='<div style="text-align:center;margin:10px 0"><button type="button" class="btn btn-o" id="rq-more">แสดงเพิ่ม</button></div>';
   }
   el.innerHTML=h;
@@ -1107,7 +1268,7 @@ function zipStore(files){
   parts.push(new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(files.length),u16(files.length),u32(cl),u32(cs),u16(0))));
   return new Blob(parts,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
-function xlsxBlob(rows,widths,headRow){
+function xlsxBlob(rows,widths,headRow,sheetName){
   function colName(i){ var s=""; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
   function x(t){ return String(t).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,""); }
   var sd=rows.map(function(r,ri){
@@ -1124,7 +1285,7 @@ function xlsxBlob(rows,widths,headRow){
   return zipStore([
     ["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Request" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+(sheetName||"Request")+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
     ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
     ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
     ["xl/worksheets/sheet1.xml",sheet]
@@ -1220,7 +1381,7 @@ function renderAsOf(){
 }
 function setSnap(s){
   snap=s; drugs=buildDrugs(s.lots||[]); drugsNoExp=null; buildIndex(s);
-  renderAsOf(); renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet();
+  renderAsOf(); renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderCt(); renderSet();
 }
 
 /* ===================== อัปเดตจากคลาวด์ ===================== */
@@ -1460,7 +1621,7 @@ window.addEventListener("appinstalled",function(){ instEvt=null; syncInstBtns();
 /* ===================== แท็บ / เริ่มต้น ===================== */
 $("t-help").innerHTML=HELP_HTML;
 function showTab(t){
-  ["lots","po","pend","sc","rq","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
+  ["lots","po","pend","sc","rq","ct","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
   Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(b){ b.classList.toggle("on", b.getAttribute("data-t")===t); if(b.getAttribute("data-t")===t && b.scrollIntoView){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
   window.scrollTo(0,0);
 }
@@ -1472,7 +1633,7 @@ function fixHeader(){ document.documentElement.style.setProperty("--hh",$("hd").
 window.addEventListener("resize",fixHeader);
 
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderSet(); applyZoom(); syncInstBtns(); fixHeader(); navUpdate();
+renderLots(); renderPo(); renderPend(); renderSc(); renderRq(); renderCt(); renderSet(); applyZoom(); syncInstBtns(); fixHeader(); navUpdate();
 if(fromLink){ saveCfg(); showMsg("info","ตั้งค่าโทเคนจากลิงก์แล้ว กด “อัปเดตจากคลาวด์” ได้เลย"); }
 kvGet("cfg").then(function(c){
   if(c && !cfg.token && typeof c.token==="string" && c.token){   // localStorage โดนล้าง แต่ยังมีสำรองอยู่
@@ -1491,7 +1652,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD="2026-12-09.2";
+var APP_BUILD="2026-12-10.2";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
