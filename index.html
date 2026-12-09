@@ -506,7 +506,7 @@ function renderPo(){
   if(!snap){ el.innerHTML=noData(); return; }
   var V=view.po, term=V.term.toLowerCase();
   var okIds=poOkIds();   // รหัสยาที่อยู่ในบัญชีสต๊อกยา (ตัดยาผลิต/กลุ่มที่ไม่ใช่ยาออกแล้วตั้งแต่ตอนดึง)
-  var all=(snap.po||[]).filter(function(r){ return String(r.item_name||"").indexOf("ผลิต")<0 && (!okIds || okIds[r.item_id]); });
+  var all=(snap.po||[]).filter(function(r){ return (!okIds || okIds[r.item_id]); });
   var tset={}; all.forEach(function(r){ tset[poTypeKey(r.po_type_id)]=1; });
   var types=Object.keys(tset).sort(function(a,b){ return (a==="?"?1e12:+a)-(b==="?"?1e12:+b); });
   var eff=(V.type==="*"||tset[V.type])?V.type:"*";
@@ -645,6 +645,12 @@ function buildIndex(s){
   (s.disp||[]).forEach(function(a){ var k=String(a[0]); (dispMap[k]=dispMap[k]||[]).push(a); });
 }
 function tradeOf(id){ var i=infoMap[num(id)], t=i&&i.trade_name?String(i.trade_name).trim():""; return (t&&t!=="-")?t:""; }
+var OFF_M={ref:null,m:{}};
+function officerOf(id){   // ผู้รับผิดชอบ: อ่านจากข้อมูล Request (คลังยา) ของสำเนา — ถ้ายาไม่อยู่ใน Request จะไม่มีชื่อ
+  var rq=snap&&snap.rq; if(!rq||!rq.rows) return "";
+  if(OFF_M.ref!==rq){ var m={}; rq.rows.forEach(function(a){ var o=a[8]==null?"":String(a[8]).trim(); if(o) m[num(a[0])]=o; }); OFF_M={ref:rq,m:m}; }
+  return OFF_M.m[num(id)]||"";
+}
 function hasInfo(id){ return !snap || !(snap.info&&snap.info.length) || !!infoMap[id]; }   // ชุดข้อมูลเก่าที่ยังไม่มี info: แสดงปุ่มไว้ก่อน
 function cleanDate(s){ var v=str(s); if(!v||v.length<4) return null; return (+v.slice(0,4)<1900)?null:v; }
 function dashN(v){ var s=str(v); return (s==null||s==="-")?null:s; }
@@ -672,7 +678,7 @@ function renderInfo(){
        kv("ราคาซื้อล่าสุด",info.po_price==null?"—":(fmtNum(num(info.po_price),2)+" บาท"+(pack>0?(" / "+packName):"")))+
        kv("วันที่ซื้อล่าสุด",po?fmtDate(po):"—")+
        kv("ผู้จำหน่าย",str(info.supplier_name)||str(info.vendor_name)||"—")+
-       kv("ชื่อการค้า",dashN(info.trade_name)||"—")+kv("GPUID",dashN(info.gpu_code)||"—")+kv("TPU",dashN(info.tpu_code)||"—");
+       kv("ชื่อการค้า",dashN(info.trade_name)||"—")+kv("GPUID",dashN(info.gpu_code)||"—")+kv("TPU",dashN(info.tpu_code)||"—")+kv("ผู้รับผิดชอบ",dashN(info.officer_name)||officerOf(openId)||"—");
   }
   h+='</div>';
 
@@ -829,7 +835,7 @@ var HELP_HTML=
 '<li>ค้นหาด้วยชื่อ รหัส หรือเลขล็อต · กด ✕ เพื่อล้าง</li></ul></div>'+
 
 '<div class="card gd"><h3><span class="no">5</span>Request ประจำเดือน และสต๊อกการ์ด</h3>'+SVG_REQ+
-'<ul><li><b>Request:</b> ค้นหา · กรอง ED/NED และ ZONE · ส่งออก <b>Excel (.xlsx)</b> / CSV หรือ <b>แชร์</b> ไป LINE / Drive</li>'+
+'<ul><li><b>Request:</b> ค้นหา · กรอง ED/NED, ZONE และผู้รับผิดชอบ · ส่งออก <b>Excel (.xlsx)</b> / CSV หรือ <b>แชร์</b> ไป LINE / Drive</li>'+
 '<li><b>สต๊อกการ์ด:</b> เลือกคลัง → พิมพ์ชื่อยา → เลือกยา → สลับ เม็ด/กล่อง และเลือกช่วงวันที่ได้</li></ul>'+
 '<div class="tip">สต๊อกการ์ดแถบ <b>เขียว</b> = ยกมา + รับ − จ่าย ตรงกับยอดคงเหลือ · <b>แดง</b> = ไม่ตรง ควรตรวจรายการ · Request ข้อมูลคลังดึงตอนขั้นที่ 1 ยอดใช้จริง HOSxP ดึงตอนขั้นที่ 2</div></div>'+
 
@@ -959,7 +965,7 @@ function renderSc(){
   }
 }
 /* ===================== แท็บ Request ประจำเดือน (อ่านจากสำเนา snap.rq — A ขั้นที่ 1 / B ขั้นที่ 2) ===================== */
-var RQV={term:"",ed:"all",zone:"",limit:100};
+var RQV={term:"",ed:"all",zone:"",off:"",limit:100};
 var RQ_C={ref:null,rows:[],hasHx:false};
 var RQ_DEPT=["SUB : OPD1 วิจัย","SUB : OPD1 9 ชั้น","SUB : OPD2 9 ชั้น","SUB : IPD 8 ชั้น","Shelf : OPD1 วิจัย","Shelf : OPD1 9 ชั้น","Shelf : OPD2 9 ชั้น","Shelf : IPD 8 ชั้น","Shelf : ตึกหัวใจ","Shelf : เตรียมยา","Shelf : สาขา 1","Shelf : สาขา 3"];
 function rqStore(){ return (snap&&snap.rq&&snap.rq.rows)?snap.rq:null; }
@@ -1026,6 +1032,7 @@ function rqFiltered(){
   return RQ_C.rows.filter(function(r){
     if(V.ed!=="all"){ var k=r.ed==="ED"?"ED":(r.ed==="NED"?"NED":"-"); if(k!==V.ed) return false; }
     if(V.zone && r.zone!==V.zone) return false;
+    if(V.off){ if(V.off==="\u0001") { if(r.off) return false; } else if(r.off!==V.off) return false; }
     if(!t) return true;
     return r.name.toLowerCase().indexOf(t)>=0||r.trade.toLowerCase().indexOf(t)>=0||String(r.id).indexOf(t)>=0||r.ic.toLowerCase().indexOf(t)>=0;
   });
@@ -1043,12 +1050,16 @@ function renderRq(){
   var zones={}; RQ_C.rows.forEach(function(r){ if(r.zone) zones[r.zone]=1; });
   var zl=Object.keys(zones).sort();
   if(V.zone && !zones[V.zone]) V.zone="";
+  var offs={}, offBlank=false; RQ_C.rows.forEach(function(r){ if(r.off) offs[r.off]=1; else offBlank=true; });
+  var ol=Object.keys(offs).sort();
+  if(V.off && V.off!=="\u0001" && !offs[V.off]) V.off="";
   var h='<div class="meta" style="margin:2px 0 8px">คลังใหญ่ (คลังยา) · ข้อมูลคลังดึงเมื่อ '+esc(fmtDT(rq.at))+' · อ้างอิงวันที่ '+esc(fmtDate(String(rq.ds||"")))+
     '<br>ยอดใช้จริง HOSxP 6 เดือน: '+(RQ_C.hasHx&&rq.hx_at?('ดึงเมื่อ '+esc(fmtDT(rq.hx_at))):'<b style="color:var(--warn)">ยังไม่ได้ดึง (ขั้นที่ 2) — คอลัมน์ HOSxP แสดง —</b>')+'</div>';
   h+=searchBox("rq","ค้นหาชื่อรายการ / ชื่อการค้า / รหัสสินค้า / icode",V.term);
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><div class="seg" id="rq-ed">'+[["all","ทั้งหมด"],["ED","ED"],["NED","NED"],["-","ไม่ระบุ"]].map(function(o){
     return '<button type="button" data-e="'+o[0]+'"'+(V.ed===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join("")+'</div>'+
     '<select class="fld" id="rq-zone" style="flex:1;min-width:130px"><option value="">ทุก ZONE</option>'+zl.map(function(z){ return '<option value="'+esc(z)+'"'+(z===V.zone?' selected':'')+'>'+esc(z)+'</option>'; }).join("")+'</select>'+
+    '<select class="fld" id="rq-off" style="flex:1;min-width:150px"><option value="">ทุกผู้รับผิดชอบ</option>'+ol.map(function(z){ return '<option value="'+esc(z)+'"'+(z===V.off?' selected':'')+'>'+esc(z)+'</option>'; }).join("")+(offBlank?'<option value="\u0001"'+(V.off==="\u0001"?' selected':'')+'>(ไม่ระบุ)</option>':'')+'</select>'+
     '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px">'+'<button type="button" class="btn btn-o" id="rq-share" style="margin:0">แชร์ (LINE / Drive)</button>'+'<button type="button" class="btn btn-o" id="rq-xlsx" style="margin:0">ดาวน์โหลด Excel (.xlsx)</button><button type="button" class="btn btn-o" id="rq-csv" style="margin:0">ดาวน์โหลด CSV</button></div>';
   h+='<div class="meta" style="margin:0 0 6px">แสดง '+fmtNum(Math.min(list.length,V.limit),0)+' จาก '+fmtNum(list.length,0)+' รายการ (ทั้งหมด '+fmtNum(RQ_C.rows.length,0)+') · เลื่อนตารางไปทางขวาเพื่อดูคอลัมน์อื่น</div>';
   if(!list.length){ h+='<div class="empty">ไม่พบรายการตามเงื่อนไข</div>'; }
@@ -1062,6 +1073,7 @@ function renderRq(){
   bindSearch("rq",V,renderRq);
   Array.prototype.forEach.call(el.querySelectorAll("#rq-ed button"),function(b){ b.onclick=function(){ V.ed=b.getAttribute("data-e"); V.limit=100; renderRq(); }; });
   $("rq-zone").onchange=function(){ V.zone=this.value; V.limit=100; renderRq(); };
+  $("rq-off").onchange=function(){ V.off=this.value; V.limit=100; renderRq(); };
   var bs=$("rq-share"); if(bs) bs.onclick=function(){ rqExport(list,cols,rq,"share"); };
   $("rq-xlsx").onclick=function(){ rqExport(list,cols,rq,"xlsx"); };
   $("rq-csv").onclick=function(){ rqExport(list,cols,rq,"csv"); };
