@@ -1732,7 +1732,8 @@ function iconUpdateGuide(){
     ins="กลับมาที่หน้านี้ในเบราว์เซอร์ (ไม่ใช่ในหน้าต่างแอป) กด F5 รีเฟรชหนึ่งครั้ง แล้วกดปุ่ม \"ติดตั้งใหม่\" ด้านล่าง หรือปุ่มรูปดวงตามุมขวาบน → จะมีกล่อง \"ติดตั้ง stock_viewer\" เด้งขึ้น กดติดตั้ง";
   }
   var h='<div class="msg info"><b>อัปเดตไอคอนที่ติดตั้งไว้</b><br>เว็บลบหรือเปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (เครื่องไม่อนุญาต) ต้องลบของเก่าแล้วติดตั้งใหม่ 1 ครั้ง ทำตามนี้ (วิธีติดตั้งเหมือนปุ่มรูปดวงตา):'+
-    '<div style="margin-top:8px"><b>ขั้นที่ 1 ลบไอคอนเก่า</b><br>'+esc(del)+'</div>'+
+    '<div style="margin-top:8px"><b>ขั้นที่ 1 ลบไอคอนเก่า</b><br>'+esc(del)+
+    ((isIOS()||isMobileUA())?'':'<br><button type="button" class="btn" id="icApps" style="margin-top:6px">คัดลอกลิงก์หน้าจัดการแอป ('+(edge?'edge':'chrome')+'://apps)</button> <span class="hint">เว็บเปิดลิงก์นี้เองไม่ได้ ให้วางในแถบที่อยู่ของเบราว์เซอร์แล้วกด Enter → คลิกขวาที่ stock_viewer → ถอนการติดตั้ง</span>')+'</div>'+
     '<div style="margin-top:8px"><b>ขั้นที่ 2 ติดตั้งใหม่</b><br>'+esc(ins)+'</div>'+
     '<div class="hint" style="margin-top:8px">Chrome/Edge บางครั้งเปลี่ยนไอคอนของแอปที่ติดตั้งไว้ให้เองภายในไม่กี่วัน ถ้ารอไม่ไหวให้ทำตามขั้นตอนนี้'+
     (isStandalone()?'<br>ตอนนี้เปิดจากไอคอนที่ติดตั้งไว้ — ให้ปิดแอปนี้ แล้วเปิดลิงก์ในเบราว์เซอร์ปกติเพื่อติดตั้งใหม่</div>':
@@ -1740,6 +1741,9 @@ function iconUpdateGuide(){
     '</div>';
   $("msg").innerHTML=h; setBtnIcons();
   var b=$("icReinst"); if(b) b.onclick=installApp;
+  var ap=$("icApps"); if(ap) ap.onclick=function(){ var u=(edge?"edge":"chrome")+"://apps";
+    function ok(){ showMsg("ok","คัดลอก "+u+" แล้ว → วางในแถบที่อยู่ (Ctrl+L, Ctrl+V) แล้วกด Enter"); }
+    try{ navigator.clipboard.writeText(u).then(ok,function(){ prompt("คัดลอกลิงก์นี้",u); }); }catch(e){ prompt("คัดลอกลิงก์นี้",u); } };
   window.scrollTo(0,0);
 }
 var instEvt=null;
@@ -1858,7 +1862,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD="2026-12-13.18";
+var APP_BUILD = "2026-12-13.19";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
