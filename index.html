@@ -1733,7 +1733,7 @@ function iconUpdateGuide(){
     del="เปิดแอป stock_viewer → คลิก ⋮ (มุมขวาบนของหน้าต่างแอป) → \"ถอนการติดตั้ง stock_viewer\" → ยืนยัน แล้วลบทางลัดเดิมบนเดสก์ท็อปทิ้ง (ถ้ามี)";
     ins="กลับมาที่หน้านี้ในเบราว์เซอร์ (ไม่ใช่ในหน้าต่างแอป) กด F5 รีเฟรชหนึ่งครั้ง แล้วกดปุ่ม \"ติดตั้งใหม่\" ด้านล่าง หรือปุ่มรูปดวงตามุมขวาบน → จะมีกล่อง \"ติดตั้ง stock_viewer\" เด้งขึ้น กดติดตั้ง";
   }
-  var h='<div class="msg info"><b>อัปเดตไอคอนที่ติดตั้งไว้</b><br>เว็บลบหรือเปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (เครื่องไม่อนุญาต) ต้องลบของเก่าแล้วติดตั้งใหม่ 1 ครั้ง ทำตามนี้ (วิธีติดตั้งเหมือนปุ่มรูปดวงตา):'+
+  var h='<div class="msg info" style="position:relative;padding-right:44px"><button type="button" id="icClose" aria-label="ปิด" style="position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.08);font-size:20px;line-height:1;cursor:pointer">&times;</button><b>อัปเดตไอคอนที่ติดตั้งไว้</b><br>เว็บลบหรือเปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (เครื่องไม่อนุญาต) ต้องลบของเก่าแล้วติดตั้งใหม่ 1 ครั้ง ทำตามนี้ (วิธีติดตั้งเหมือนปุ่มรูปดวงตา):'+
     '<div style="margin-top:8px"><b>ขั้นที่ 1 ลบไอคอนเก่า</b><br>'+esc(del)+
     ((isIOS()||isMobileUA())?'':'<br><button type="button" class="btn" id="icApps" style="margin-top:6px">คัดลอกลิงก์หน้าจัดการแอป ('+(edge?'edge':'chrome')+'://apps)</button> <span class="hint">เว็บเปิดลิงก์นี้เองไม่ได้ ให้วางในแถบที่อยู่ของเบราว์เซอร์แล้วกด Enter → คลิกขวาที่ stock_viewer → ถอนการติดตั้ง</span>')+'</div>'+
     '<div style="margin-top:8px"><b>ขั้นที่ 2 ติดตั้งใหม่</b><br>'+esc(ins)+'</div>'+
@@ -1743,6 +1743,7 @@ function iconUpdateGuide(){
     '</div>';
   $("msg").innerHTML=h; setBtnIcons();
   var b=$("icReinst"); if(b) b.onclick=installApp;
+  var cl=$("icClose"); if(cl) cl.onclick=function(){ $("msg").innerHTML=""; };
   var ap=$("icApps"); if(ap) ap.onclick=function(){ var u=(edge?"edge":"chrome")+"://apps";
     function ok(){ showMsg("ok","คัดลอก "+u+" แล้ว → วางในแถบที่อยู่ (Ctrl+L, Ctrl+V) แล้วกด Enter"); }
     try{ navigator.clipboard.writeText(u).then(ok,function(){ prompt("คัดลอกลิงก์นี้",u); }); }catch(e){ prompt("คัดลอกลิงก์นี้",u); } };
@@ -1835,6 +1836,7 @@ function showTab(t){
   ["lots","po","pend","sc","rq","sub","ct","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
   Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(b){ b.classList.toggle("on", b.getAttribute("data-t")===t); if(b.getAttribute("data-t")===t && b.scrollIntoView){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
   $("gear").classList.toggle("on",t==="set");
+  if($("icClose")) $("msg").innerHTML="";
   window.scrollTo(0,0);
 }
 $("gear").onclick=function(){ showTab("set"); };
@@ -1865,7 +1867,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.21";
+var APP_BUILD = "2026-12-13.22";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
