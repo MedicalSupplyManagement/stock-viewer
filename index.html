@@ -149,6 +149,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .rqt tr:nth-child(even) td{background:#f7fafb}
 .rqt tr:nth-child(even) td.rqn{background:#f7fafb}
 .rqt td.ctb{color:#1d4ed8}
+.sbband{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:999px;color:#fff;font-size:.82em;font-weight:700;letter-spacing:.2px}
 .rqt th.hl{background:#f9d9d9;color:#7f1d1d}
 .rqt td.hl,.rqt tr:nth-child(even) td.hl{background:#fdeaea}
 .rqt .rqx{color:#c0262d;font-weight:700}
@@ -1177,6 +1178,8 @@ function sbCalc(g){
   var mo=g.tq/3, cover=mo>0?usable/mo:null;
   return {vis:vis,total:total,val:val,usable:usable,expN:expN,soonN:soonN,near:near,mo:mo,cover:cover};
 }
+var SB_PAL=["#2563eb","#7c3aed","#ea580c","#db2777","#0891b2","#65a30d"];
+function sbCol(dep){ var n=parseInt(dep,10); if(isNaN(n)) n=0; return SB_PAL[((n-1)%SB_PAL.length+SB_PAL.length)%SB_PAL.length]; }
 function sbList(){
   var t=SBV.term.toLowerCase(), out=[];
   sbGroups().forEach(function(g){
@@ -1269,7 +1272,7 @@ function renderSub(){
     var cc=c.cover==null?'':(c.cover<=1?'var(--bad)':(c.cover<=2?'var(--warn)':''));
     h+='<div class="card dc '+rem.level+'"><div class="dh"><div class="nm">'+esc(g.nm)+'</div>'+
        '<div class="meta">รหัส '+esc(g.iid)+(g.ic?' · '+esc(g.ic):'')+' · '+c.vis.length+' ล็อต · หน่วย '+esc(g.un||"—")+'</div>'+
-       '<div class="meta">'+esc(g.dn)+'</div></div><div class="db">'+
+       '<div class="sbband" style="background:'+sbCol(g.dep)+'">'+esc(g.dn)+'</div></div><div class="db">'+
        '<div class="row" style="margin-top:0"><div style="flex:3"><div class="lb">คงเหลือรวม</div><div class="big">'+esc(fmtNum(c.total,0))+' '+esc(g.un||"")+'</div><div class="meta">มูลค่า '+esc(fmtNum(c.val,2))+' บาท</div></div>'+
        '<div style="flex:2"><div class="lb">ล็อตใกล้หมดอายุ</div><div class="val">'+esc(fmtDate(c.near))+'</div></div></div>'+
        '<div class="exp '+rem.level+'">'+esc(rem.text)+'</div>'+
@@ -1867,7 +1870,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.22";
+var APP_BUILD = "2026-12-13.23";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
