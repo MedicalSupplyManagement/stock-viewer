@@ -1210,7 +1210,8 @@ function sbList(){
   sbGroups().forEach(function(g){
     if(SBV.dep&&String(g.dep)!==SBV.dep) return;
     if(t){
-      var hit=[g.iid,g.ic,g.nm,tradeOf(g.iid)].some(function(v){ return v!=null&&String(v).toLowerCase().indexOf(t)>=0; })||g.lots.some(function(l){ return String(l.lot).toLowerCase().indexOf(t)>=0; });
+      var hay=[g.iid,g.ic,g.nm,tradeOf(g.iid)].concat(g.lots.map(function(l){ return l.lot; })).join(" | ").toLowerCase();
+      var hit=t.split(/\s+/).filter(Boolean).every(function(w){ return hay.indexOf(w)>=0; });   // ค้นเป็นคำแยก: ทุกคำต้องเจอ ลำดับไม่สำคัญ
       if(!hit) return;
     }
     var c=sbCalc(g);
@@ -1919,7 +1920,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.31";
+var APP_BUILD = "2026-12-13.32";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
