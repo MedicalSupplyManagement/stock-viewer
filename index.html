@@ -480,6 +480,41 @@ function sortDrugs(rows,mode){
   return out;
 }
 
+var MIS_HEAD=[["กลุ่ม",20],["item_id",9],["ชื่อรายการ",46],["หน่วย",10],["BMS (เปิดรหัส)",12],["HOSxP",12],["คงเหลือรวม (หน่วยเล็กสุด)",16],["จำนวนล็อต",10],["ล็อตใกล้หมดอายุ",14],["สิ่งที่ควรทำ",46]];
+function misFile(drugs,kind,misOf){
+  var d=new Date(), z=function(n){ return (n<10?"0":"")+n; };
+  var base="ปิดไม่ตรงกัน_"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes());
+  var G={A:"1 BMS เปิด / HOSxP ปิด",B:"2 BMS ปิด / HOSxP เปิด",C:"3 HOSxP เปิดปิดปนกัน"};
+  var list=drugs.slice().sort(function(a,b){ var ka=misOf(a), kb=misOf(b); return ka<kb?-1:(ka>kb?1:(b.totalQty-a.totalQty)); });
+  var rows=[["รายชื่อยาที่สถานะ เปิด/ปิด ไม่ตรงกันระหว่าง BMS Inventory กับ HOSxP"],["ส่งออกเมื่อ "+fmtDT(new Date())+" · "+list.length+" รายการ · เฉพาะยา คลังยา(1)/คลังน้ำเกลือ(6)"],[],MIS_HEAD.map(function(h){ return h[0]; })];
+  list.forEach(function(o){
+    var k=misOf(o), hs=o.hosStatus==="M"?"ปนกัน":(o.hosStatus==="Y"?"เปิด":"ปิด"), bs=(o.useStatus||"Y")==="Y"?"เปิด":"ปิด";
+    var act=k==="C"?"ตรวจรหัส HOSxP ที่ผูกกับ item นี้ให้สถานะตรงกัน":(k==="A"?(o.totalQty>0?"ยังมีของ: ถ้าใช้ต่อให้เปิดรหัส HOSxP / ถ้าเลิก ใช้ของให้หมดแล้วปิด BMS":"ไม่มีของ: ปิดรหัสฝั่ง BMS ให้ตรงกัน"):"ปิดรหัสฝั่ง HOSxP ให้ตรงกัน (หรือถ้ายังใช้ ให้เปิดฝั่ง BMS)");
+    rows.push([G[k],o.itemId,o.itemName,o.unit||"",bs,hs,o.totalQty,o.lotCount,o.nearest?fmtDate(o.nearest):"",act]);
+  });
+  if(kind==="csv"){
+    var q=function(t){ t=String(t==null?"":t); return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t; };
+    return {name:base+".csv",blob:new Blob(["\ufeff"+rows.map(function(r){ return r.map(q).join(","); }).join("\r\n")],{type:"text/csv;charset=utf-8"})};
+  }
+  return {name:base+".xlsx",blob:xlsxBlob(rows,MIS_HEAD.map(function(h){ return h[1]; }),3,"ปิดไม่ตรงกัน")};
+}
+function misExport(drugs,kind,misOf){
+  if(kind!=="share"){ rqDownload(misFile(drugs,kind,misOf)); return; }
+  var f=misFile(drugs,"xlsx",misOf), file=null;
+  try{ file=new File([f.blob],f.name,{type:f.blob.type}); }catch(e){}
+  var ok=false;
+  try{ ok=!!(file&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))); }catch(e){}
+  if(!ok){
+    rqDownload(f);
+    showMsg("info","เบราว์เซอร์นี้แชร์ไฟล์ตรง ๆ ไม่ได้ จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน (โฟลเดอร์ดาวน์โหลด) — เปิดไฟล์นั้นแล้วแชร์ไป LINE / Drive ต่อได้");
+    return;
+  }
+  navigator.share({files:[file],title:"ยาปิดไม่ตรงกัน BMS/HOSxP"}).catch(function(e){
+    if(e&&e.name==="AbortError") return;
+    rqDownload(f);
+    showMsg("info","แชร์ไม่สำเร็จ ("+(e&&e.name||"error")+") จึงบันทึกไฟล์ "+f.name+" ลงเครื่องแทน — เปิดไฟล์นั้นแล้วแชร์ต่อได้");
+  });
+}
 function renderLots(){
   var el=$("t-lots");
   if(!snap){ el.innerHTML=noData(); return; }
@@ -502,7 +537,8 @@ function renderLots(){
   h+='<div class="tgs"><button type="button" class="tg'+(V.showExpired?' on':'')+'" id="tg-exp">'+(V.showExpired?'👁 แสดงล็อตหมดอายุ':'🚫 ซ่อนล็อตหมดอายุ')+'</button>'+
      '<button type="button" class="tg inact'+(V.showInactive?' on':'')+'" id="tg-inact">'+(V.showInactive?'☑ รวมรหัสที่ปิด (ไม่ใช่ Y)':'☐ เฉพาะเปิดรหัส = Y')+'</button>'+
      (hasHos?'<button type="button" class="tg mis'+(V.mis?' on':'')+'" id="tg-mis">'+(V.mis?'⚠ เฉพาะปิดไม่ตรงกัน':'⚠ ปิดไม่ตรงกัน')+'</button>':'')+'</div>';
-  if(V.mis) h+='<div class="meta" style="margin:6px 2px">แสดงเฉพาะยาที่สถานะ BMS กับ HOSxP ไม่ตรงกัน (ไม่สนตัวเลือกเปิดรหัสด้านซ้าย)</div>';
+  if(V.mis) h+='<div class="meta" style="margin:6px 2px">แสดงเฉพาะยาที่สถานะ BMS กับ HOSxP ไม่ตรงกัน (ไม่สนตัวเลือกเปิดรหัสด้านซ้าย)</div>'+
+     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><button type="button" class="btn btn-o" id="mis-share" style="margin:0">แชร์ (LINE / Drive)</button><button type="button" class="btn btn-o" id="mis-xlsx" style="margin:0">ดาวน์โหลด Excel (.xlsx)</button><button type="button" class="btn btn-o" id="mis-csv" style="margin:0">ดาวน์โหลด CSV</button></div>';
   h+='<div style="margin-top:8px">'+selHtml("sel-lsort","เรียงตาม",LOT_SORTS,V.sort)+'</div>';
   h+=chipsHtml([["รายการยา",fmtNum(rows.length,0)],["ล็อต",fmtNum(lots,0)],["หมดอายุแล้ว",fmtNum(expired,0)],["≤ 180 วัน",fmtNum(soon,0)]]);
   if(!rows.length) h+='<div class="empty">ไม่พบรายการที่ค้นหา</div>';
@@ -535,6 +571,7 @@ function renderLots(){
   el.innerHTML=h;
   bindSearch("lots",V,renderLots);
   $("tg-exp").onclick=function(){ V.showExpired=!V.showExpired; renderLots(); };
+  if(V.mis){ ["share","xlsx","csv"].forEach(function(k){ $("mis-"+k).onclick=function(){ misExport(rows,k,misOf); }; }); }
   if($("tg-mis")) $("tg-mis").onclick=function(){ V.mis=!V.mis; V.limit=60; renderLots(); };
   $("tg-inact").onclick=function(){ V.showInactive=!V.showInactive; renderLots(); };
   $("sel-lsort").onchange=function(){ V.sort=this.value; V.limit=60; renderLots(); window.scrollTo(0,0); };
@@ -1917,7 +1954,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.33";
+var APP_BUILD = "2026-12-13.34";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
