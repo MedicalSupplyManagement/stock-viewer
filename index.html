@@ -483,13 +483,21 @@ function sortDrugs(rows,mode){
 }
 
 /* ===================== แท็บ รายงาน (เป็นข้อๆ เพิ่มรายงานใหม่ได้ที่ RP_LIST) ===================== */
+var HH_REF=null,HH_VAL=false;
+function hasHosData(){ if(HH_REF!==snap){ HH_REF=snap; HH_VAL=!!(snap&&snap.lots&&snap.lots.some(function(r){ return r.hos_status; })); } return HH_VAL; }
+var NOLINK_TXT="ไม่พบรหัส HOSxP ที่ผูก";
+function misPillFor(d){
+  var k=misKind(d);
+  if(k) return '<span class="pill n" style="margin-left:6px">'+(k==="A"?'BMS เปิด · HOSxP ปิด':(k==="B"?'BMS ปิด · HOSxP เปิด':'HOSxP เปิด/ปิดปนกัน'))+'</span>';
+  if(hasHosData() && !d.hosStatus) return '<span class="pill" style="margin-left:6px;color:#667085">'+NOLINK_TXT+'</span>';
+  return "";
+}
 function misKind(d){ var b=(d.useStatus||"Y")==="Y"?"Y":"N", h=d.hosStatus||""; if(h==="M") return "C"; if(b==="Y"&&h==="N") return "A"; if(b==="N"&&h==="Y") return "B"; return ""; }
 var MIS_MAP=null, MIS_REF=null;
 function misPillHtml(id){
   if(MIS_REF!==drugs){ MIS_REF=drugs; MIS_MAP={}; drugs.forEach(function(d){ MIS_MAP[d.itemId]=d; }); }
   var d=MIS_MAP[num(id)]; if(!d) return "";
-  var k=misKind(d); if(!k) return "";
-  return '<span class="pill n" style="margin-left:6px">'+MIS_G[k]+'</span>';
+  return misPillFor(d);
 }
 var MIS_G={A:"BMS เปิด · HOSxP ปิด",B:"BMS ปิด · HOSxP เปิด",C:"HOSxP เปิด-ปิดปนกัน"};
 var RPV={rep:"",term:"",grp:"all",limit:60};
@@ -616,7 +624,7 @@ function renderLots(){
        '<div class="meta">รหัส '+d.itemId+' · '+d.lotCount+' ล็อต · หน่วย '+esc(d.unit||"—")+'</div>'+
        (function(){ var i=infoMap[d.itemId], t=i&&i.trade_name?String(i.trade_name).trim():""; return (t&&t!=="-"&&t.toLowerCase()!==String(d.itemName).toLowerCase())?'<div class="meta">ชื่อการค้า: '+esc(t)+'</div>':""; })()+
        '<span class="pill '+cls+'">เปิดรหัส = '+esc(st||"—")+'</span>'+
-       (function(){ var k=misOf(d); return k?'<span class="pill n" style="margin-left:6px">'+(k==="A"?'BMS เปิด · HOSxP ปิด':(k==="B"?'BMS ปิด · HOSxP เปิด':'HOSxP เปิด/ปิดปนกัน'))+'</span>':""; })()+'</div><div class="db">'+
+       misPillFor(d)+'</div><div class="db">'+
        '<div class="row" style="margin-top:0"><div style="flex:3"><div class="lb">คงเหลือรวม</div><div class="big">'+esc(pk.main)+'</div>'+(pk.sub?'<div class="meta">'+esc(pk.sub)+'</div>':'')+'</div>'+
        '<div style="flex:2"><div class="lb">ล็อตใกล้หมดอายุ</div><div class="val">'+esc(fmtDate(d.nearest))+'</div></div></div>'+
        '<div class="exp '+rem.level+'">'+esc(rem.text)+'</div>'+
@@ -1997,6 +2005,7 @@ window.addEventListener("appinstalled",function(){ instEvt=null; syncInstBtns();
 /* ===================== แท็บ / เริ่มต้น ===================== */
 $("t-help").innerHTML=HELP_HTML;
 function showTab(t){
+  if(t!=="rp" && RPV.rep){ RPV.rep=""; RPV.term=""; RPV.grp="all"; RPV.limit=60; renderRp(); } // ออกจากเมนูรายงาน -> ยุบกลับหน้ารายการ
   ["lots","po","pend","sc","rq","sub","ct","rp","help","set"].forEach(function(k){ $("t-"+k).hidden = (k!==t); });
   Array.prototype.forEach.call(document.querySelectorAll("#nav button"),function(b){ b.classList.toggle("on", b.getAttribute("data-t")===t); if(b.getAttribute("data-t")===t && b.scrollIntoView){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
   $("gear").classList.toggle("on",t==="set");
@@ -2031,7 +2040,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.39";
+var APP_BUILD = "2026-12-13.41";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
