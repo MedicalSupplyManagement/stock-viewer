@@ -185,6 +185,7 @@ table.dt th,table.dt td{padding:6px 9px;text-align:right;border-bottom:1px solid
 table.dt th:first-child,table.dt td:first-child{text-align:left;position:sticky;left:0;background:#fff}
 table.dt th{font-size:12px;background:#f8fafc}
 table.dt tr.tot td{font-weight:700;background:#f8fafc}
+table.dt.cmp th,table.dt.cmp td{padding:6px 5px}
 .fld{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:600;font-family:inherit;background:#fff;color:#0b3c49}
 .frow{display:flex;gap:8px;margin-top:8px}
 .frow>div{flex:1;min-width:0}
@@ -808,6 +809,22 @@ function renderPend(){
 var DEPS=[[47,"OPD ชั้น 1"],[48,"OPD ชั้น 2"],[51,"OPD วิจัย"],[40,"ตึกหัวใจ"],[36,"IPD 8 ชั้น"],[11,"สาขา 1"],[13,"สาขา 3"],[205,"เคมีบำบัด"]];
 var MONTHS=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 var infoMap={}, drawMap={}, dispMap={}, inBoxes=false, openId=null;
+var MSHORT=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+var dsum=null;   // สรุปยอดจ่าย 12 เดือน รวมทุกหน่วยจ่าย (ไฟล์ dispense.json แยกจากสำเนาหลัก)
+/* รวมตามรหัส HOSxP ทั้งหมดของยา 1 รายการ (item_id) — ถ้าผูกหลายรหัส ครั้ง/คน เป็นค่าประมาณ */
+function dsumView(codes){
+  if(!dsum||!dsum.d) return null;
+  var used=codes.filter(function(c){ return dsum.d[c]&&dsum.d[c].t; });
+  if(!used.length) return null;
+  var by={}, t={q:0,v:0,h:0};
+  used.forEach(function(c){
+    var o=dsum.d[c]; t.q+=num(o.t[0]); t.v+=num(o.t[1]); t.h+=num(o.t[2]);
+    var m=o.m||{};
+    Object.keys(m).forEach(function(ym){ var x=by[ym]||(by[ym]={q:0,v:0,h:0}); x.q+=num(m[ym][0]); x.v+=num(m[ym][1]); x.h+=num(m[ym][2]); });
+  });
+  var ks=Object.keys(by).sort();
+  return {months:ks.map(function(k){ return {ym:k,q:by[k].q,v:by[k].v,h:by[k].h}; }), total:t, approx:used.length>1};
+}
 function buildIndex(s){
   infoMap={}; drawMap={}; dispMap={};
   (s.info||[]).forEach(function(i){ infoMap[num(i.item_id)]=i; });
@@ -880,6 +897,34 @@ function renderInfo(){
     h+='<tr class="tot"><td>รวมทั้งสิ้น ('+esc(unitName)+')</td>'+deps.map(function(e){return '<td>'+fmtNum(dtot[e[0]]||0,0)+'</td>';}).join("")+'<td>'+fmtNum(grand,0)+'</td></tr>';
     if(pack>0) h+='<tr class="tot"><td>รวมเป็น'+esc(packName)+' (หาร '+esc(fmtNum(pack))+')</td>'+deps.map(function(e){return '<td>'+fmtNum((dtot[e[0]]||0)/pack,1)+'</td>';}).join("")+'<td>'+fmtNum(grand/pack,1)+'</td></tr>';
     h+='</tbody></table></div>';
+  }
+  h+='</div>';
+
+  // 4) สรุปยอดจ่าย 12 เดือน รวมทุกหน่วยจ่าย: จ่ายจริง (ก่อนหารแพ็ค) + แพ็คปัดขึ้น (หารด้วยขนาดบรรจุ PO ล่าสุด) + ครั้ง + คน
+  h+='<div class="card"><div class="h2">สรุปยอดจ่าย 12 เดือน (รวมทุกหน่วยจ่าย)</div>';
+  if(!dsum){
+    h+='<div class="hint">ยังไม่มีสรุปยอดจ่าย 12 เดือน — ให้ผู้ดูแลอัปเดตยอดจ่ายในแอปแล้วส่งขึ้นคลาวด์ จากนั้นกด "อัปเดตจากคลาวด์"</div>';
+  } else {
+    var dv=dsumView(((info&&info.icodes)||[]).map(String));
+    h+='<div class="meta" style="margin-bottom:6px">ข้อมูล ณ '+esc(fmtDT(dsum.at))+' · ช่วง '+esc(dsum.from||"")+' ถึง '+esc(dsum.to||"")+'</div>';
+    if(!dv){
+      h+='<div class="hint">ไม่พบยอดจ่ายผู้ป่วยของยานี้ใน 12 เดือน (หรือยานี้ไม่มีรหัส HOSxP)</div>';
+    } else {
+      var ap=dv.approx?"≈ ":"";
+      var fromYm=String(dsum.from||"").slice(0,7), fromDay=+String(dsum.from||"").slice(8,10)||1, toYm=String(dsum.to||"").slice(0,7);
+      function part(ym){ return (ym===fromYm&&fromDay>1)||ym===toYm; }
+      function pk(q){ return pack>0?fmtNum(Math.ceil(q/pack),0):"-"; }
+      h+='<div class="tw"><table class="dt cmp"><thead><tr><th>เดือน/ปี</th><th>จ่ายจริง ('+esc(unitName)+')</th>'+(pack>0?'<th>แพ็ค↑</th>':'')+'<th>ครั้ง</th><th>คน</th></tr></thead><tbody>';
+      dv.months.forEach(function(m){
+        var y=+m.ym.slice(0,4), mo=+m.ym.slice(5,7);
+        h+='<tr><td>'+esc((MSHORT[mo-1]||mo)+" "+y)+(part(m.ym)?'<span style="display:block;width:fit-content;font-size:10px;line-height:1.3;color:#8a5a00;background:#fff3d6;border-radius:99px;padding:0 6px">บางส่วน</span>':'')+'</td>'+
+           '<td><b>'+fmtNum(m.q,0)+'</b></td>'+(pack>0?'<td>'+pk(m.q)+'</td>':'')+'<td>'+ap+fmtNum(m.v,0)+'</td><td>'+ap+fmtNum(m.h,0)+'</td></tr>';
+      });
+      h+='<tr class="tot"><td>รวม 12 เดือน</td><td>'+fmtNum(dv.total.q,0)+'</td>'+(pack>0?'<td>'+pk(dv.total.q)+'</td>':'')+'<td>'+ap+fmtNum(dv.total.v,0)+'</td><td>'+ap+fmtNum(dv.total.h,0)+'</td></tr>';
+      h+='<tr class="tot"><td>เฉลี่ย/เดือน (÷12)</td><td>'+fmtNum(dv.total.q/12,0)+'</td>'+(pack>0?'<td>'+pk(dv.total.q/12)+'</td>':'')+'<td></td><td></td></tr>';
+      h+='</tbody></table></div>';
+      h+='<div class="meta" style="margin-top:6px;font-size:11px">แพ็ค↑ = จ่ายจริง ÷ '+(pack>0?esc(fmtNum(pack)):'-')+' ('+esc(packName)+' ตาม PO ล่าสุด) ปัดเศษขึ้น · ครั้ง = OPD vn + IPD an ไม่ซ้ำ · คน = hn ไม่ซ้ำ · นับรวมทุกหน่วยจ่าย จึงอาจมากกว่าตารางแยกคลังด้านบน · เดือนแรกและเดือนล่าสุดเป็นยอดบางส่วน (รวมกันนับเป็น 1 เดือน)'+(dv.approx?'<br>≈ ยานี้ผูกหลายรหัส HOSxP ครั้ง/คน เป็นค่าประมาณ (รวมข้ามรหัส อาจนับซ้ำ)':'')+'</div>';
+    }
   }
   h+='</div></div>';
   var ov=$("ov"); var top=ov.scrollTop; ov.innerHTML=h; ov.scrollTop=top;
@@ -1700,7 +1745,7 @@ function renderSet(){
    '<div class="card"><div class="nm">เกี่ยวกับข้อมูล</div><div class="hint">'+
    'ข้อมูลทั้งหมดมาจากสำเนาที่ผู้ดูแลส่งขึ้นคลาวด์ กด "อัปเดตจากคลาวด์" เพื่อดึงชุดล่าสุดมาเก็บในเครื่อง หลังจากนั้นเปิดดูได้โดยไม่ต้องมีอินเทอร์เน็ต '+
    'ถ้าอัปเดตไม่สำเร็จ ข้อมูลเดิมในเครื่องจะยังอยู่ครบ'+
-   '<br>ปุ่ม "ข้อมูลยา" ในแต่ละการ์ดแสดงข้อมูลทั่วไป ยอดเบิก 4 เดือน และยอดจ่ายผู้ป่วย 12 เดือน (ยอดจ่ายขึ้นกับว่าผู้ดูแลอัปเดตจาก HOSxP แล้วส่งขึ้นคลาวด์หรือยัง)'+
+   '<br>ปุ่ม "ข้อมูลยา" ในแต่ละการ์ดแสดงข้อมูลทั่วไป ยอดเบิก 4 เดือน ยอดจ่ายผู้ป่วย 12 เดือน แยกคลัง และ <b>สรุปยอดจ่าย 12 เดือน</b> รวมทุกหน่วยจ่าย (จ่ายจริง · แพ็ค · ครั้ง · คน) — ยอดจ่ายขึ้นกับว่าผู้ดูแลอัปเดตจาก HOSxP แล้วส่งขึ้นคลาวด์หรือยัง'+
    '<br>ข้อมูลล่าสุดในเครื่อง: <b>'+(snap?esc(fmtDT(snap.fetched_at)):"ยังไม่มี")+'</b></div></div>';
   bindViewCard(); syncInstBtns();
   $("c-link").onclick=function(){
@@ -1775,6 +1820,21 @@ function checkCloud(){
   }).then(function(){ window.__checking=false; renderCloudStat(); });
 }
 
+
+/* สรุปยอดจ่าย 12 เดือน: ไฟล์ dispense.json อยู่โฟลเดอร์เดียวกับสำเนาหลัก (ไม่มี/โหลดไม่ได้ก็ข้าม ไม่กระทบสำเนาหลัก) */
+function loadDispenseCloud(){
+  var parts=cfg.path.split("/").filter(Boolean); if(!parts.length) return Promise.resolve();
+  parts[parts.length-1]="dispense.json";
+  var url=ghBase()+"/contents/"+parts.map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(cfg.branch||"main");
+  return fetch(url,{headers:ghHeaders("application/vnd.github.raw+json"),cache:"no-store"}).then(function(r){
+    if(!r.ok) return null; return r.text();
+  }).then(function(t){
+    if(!t) return;
+    var j=JSON.parse(t);
+    if(j && j.d){ dsum=j; kvSet("dispense",j).catch(function(){}); if(openId) renderInfo(); }
+  }).catch(function(){});
+}
+
 function updateFromCloud(){
   if(!cfg.owner||!cfg.repo||!cfg.path){ showMsg("err","ยังไม่ได้ตั้งค่าคลาวด์ (ปุ่มฟันเฟือง ⚙ มุมขวาบน)"); return; }
   var btn=$("btnUpd"); btn.disabled=true; $("busy").textContent="กำลังดึงข้อมูล…"; showMsg("","");
@@ -1800,6 +1860,7 @@ function updateFromCloud(){
     setSnap(j);
     if(head){ cloudHead=head; } renderCloudStat(); fixHeader();
     showMsg("info","อัปเดตจากคลาวด์แล้ว · ข้อมูล ณ "+fmtDT(j.fetched_at));
+    return loadDispenseCloud();
   }).catch(function(e){
     var m=(e&&e.message)||String(e);
     if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m="เชื่อมต่อคลาวด์ไม่ได้ (ไม่มีอินเทอร์เน็ต หรือเบราว์เซอร์/ที่โฮสต์หน้านี้บล็อกการเชื่อมต่อ)";
@@ -2030,7 +2091,9 @@ kvGet("cfg").then(function(c){
     renderSet(); checkCloud().then(fixHeader);
   }
 }).catch(function(){});
-kvGet("snapshot").then(function(j){ if(j && Array.isArray(j.lots)){ setSnap(j); } })
+kvGet("dispense").then(function(j){ if(j && j.d) dsum=j; }).catch(function(){})
+  .then(function(){ return kvGet("snapshot"); })
+  .then(function(j){ if(j && Array.isArray(j.lots)){ setSnap(j); } })
   .catch(function(){})
   .then(function(){ return kvGet("meta").then(function(m){ if(m && m.sha) localMeta=m; },function(){}); })
   .then(function(){ renderCloudStat(); fixHeader(); return checkCloud(); })
@@ -2040,7 +2103,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-13.41";
+var APP_BUILD = "2026-12-14.42";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
