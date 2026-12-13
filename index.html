@@ -185,7 +185,21 @@ table.dt th,table.dt td{padding:6px 9px;text-align:right;border-bottom:1px solid
 table.dt th:first-child,table.dt td:first-child{text-align:left;position:sticky;left:0;background:#fff}
 table.dt th{font-size:12px;background:#f8fafc}
 table.dt tr.tot td{font-weight:700;background:#f8fafc}
-table.dt.cmp th,table.dt.cmp td{padding:6px 5px}
+table.dt.cmp th,table.dt.cmp td{padding:6px 4px;font-size:12.5px}
+table.dt.cmp{table-layout:auto}
+table.dt.cmp th{font-size:11px !important;line-height:1.25;color:#1f2d3a;text-align:center;vertical-align:middle}
+table.dt.cmp th.hm{background:#f6bfd6;text-align:left}
+table.dt.cmp th.hq{background:#c9dcf5}
+table.dt.cmp th.hp{background:#ffe08a}
+table.dt.cmp th.hc{background:#dcdcdc}
+table.dt.cmp td{vertical-align:middle}
+table.dt.cmp td.cm{background:#fde6f0;color:#5a1f3c;text-align:left}
+table.dt.cmp td.cq{background:#e2f6dc;color:#0f3fc8;font-weight:800}
+table.dt.cmp td.cp{background:#fff0c2;color:#0f3fc8;white-space:nowrap}
+table.dt.cmp td.cp .cx{color:#d1189b;font-weight:800}
+table.dt.cmp td.cc{background:#efefef;color:#333}
+table.dt.cmp tr.tot td.cm,table.dt.cmp tr.tot td.cq,table.dt.cmp tr.tot td.cp,table.dt.cmp tr.tot td.cc{font-weight:700}
+table.dt.cmp .cn{display:block;font-size:9px;font-weight:400;color:#666;line-height:1.2}
 .fld{display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:600;font-family:inherit;background:#fff;color:#0b3c49}
 .frow{display:flex;gap:8px;margin-top:8px}
 .frow>div{flex:1;min-width:0}
@@ -914,16 +928,17 @@ function renderInfo(){
       var fromYm=String(dsum.from||"").slice(0,7), fromDay=+String(dsum.from||"").slice(8,10)||1, toYm=String(dsum.to||"").slice(0,7);
       function part(ym){ return (ym===fromYm&&fromDay>1)||ym===toYm; }
       function pk(q){ return pack>0?fmtNum(Math.ceil(q/pack),0):"-"; }
-      h+='<div class="tw"><table class="dt cmp"><thead><tr><th>เดือน/ปี</th><th>จ่ายจริง ('+esc(unitName)+')</th>'+(pack>0?'<th>แพ็ค↑</th>':'')+'<th>ครั้ง</th><th>คน</th></tr></thead><tbody>';
+      function pkc(q){ return pack>0?'<td class="cp"><b>'+fmtNum(Math.ceil(q/pack),0)+'</b> <span class="cx">x</span> '+esc(fmtNum(pack))+'</td>':''; }
+      h+='<div class="tw"><table class="dt cmp"><thead><tr><th class="hm">เดือน/ปี</th><th class="hc">ครั้ง<br>ที่มา</th><th class="hc">คนไข้<br>/เดือน</th><th class="hq">จ่าย HOSxP<br>รวมทุกห้อง</th>'+(pack>0?'<th class="hp">HOSxP<br>/PACK</th>':'')+'</tr></thead><tbody>';
       dv.months.forEach(function(m){
         var y=+m.ym.slice(0,4), mo=+m.ym.slice(5,7);
-        h+='<tr><td>'+esc((MSHORT[mo-1]||mo)+" "+y)+(part(m.ym)?'<span style="display:block;width:fit-content;font-size:10px;line-height:1.3;color:#8a5a00;background:#fff3d6;border-radius:99px;padding:0 6px">บางส่วน</span>':'')+'</td>'+
-           '<td><b>'+fmtNum(m.q,0)+'</b></td>'+(pack>0?'<td>'+pk(m.q)+'</td>':'')+'<td>'+ap+fmtNum(m.v,0)+'</td><td>'+ap+fmtNum(m.h,0)+'</td></tr>';
+        h+='<tr><td class="cm">'+esc((MSHORT[mo-1]||mo)+" "+y)+(part(m.ym)?'<span style="display:block;width:fit-content;font-size:10px;line-height:1.3;color:#8a5a00;background:#fff3d6;border-radius:99px;padding:0 6px">บางส่วน</span>':'')+'</td><td class="cc">'+ap+fmtNum(m.v,0)+'</td><td class="cc">'+ap+fmtNum(m.h,0)+'</td>'+
+           '<td class="cq">'+fmtNum(m.q,0)+'</td>'+pkc(m.q)+'</tr>';
       });
-      h+='<tr class="tot"><td>รวม 12 เดือน</td><td>'+fmtNum(dv.total.q,0)+'</td>'+(pack>0?'<td>'+pk(dv.total.q)+'</td>':'')+'<td>'+ap+fmtNum(dv.total.v,0)+'</td><td>'+ap+fmtNum(dv.total.h,0)+'</td></tr>';
-      h+='<tr class="tot"><td>เฉลี่ย/เดือน (÷12)</td><td>'+fmtNum(dv.total.q/12,0)+'</td>'+(pack>0?'<td>'+pk(dv.total.q/12)+'</td>':'')+'<td></td><td></td></tr>';
+      h+='<tr class="tot"><td class="cm">รวม 12 เดือน</td><td class="cc">'+ap+fmtNum(dv.total.v,0)+'</td><td class="cc">'+ap+fmtNum(dv.total.h,0)+'<span class="cn">ทั้งช่วง</span></td><td class="cq">'+fmtNum(dv.total.q,0)+'</td>'+pkc(dv.total.q)+'</tr>';
+      h+='<tr class="tot"><td class="cm">เฉลี่ย/เดือน (÷12)</td><td class="cc"></td><td class="cc"></td><td class="cq">'+fmtNum(dv.total.q/12,0)+'</td>'+pkc(dv.total.q/12)+'</tr>';
       h+='</tbody></table></div>';
-      h+='<div class="meta" style="margin-top:6px;font-size:11px">แพ็ค↑ = จ่ายจริง ÷ '+(pack>0?esc(fmtNum(pack)):'-')+' ('+esc(packName)+' ตาม PO ล่าสุด) ปัดเศษขึ้น · ครั้ง = OPD vn + IPD an ไม่ซ้ำ · คน = hn ไม่ซ้ำ · นับรวมทุกหน่วยจ่าย จึงอาจมากกว่าตารางแยกคลังด้านบน · เดือนแรกและเดือนล่าสุดเป็นยอดบางส่วน (รวมกันนับเป็น 1 เดือน)'+(dv.approx?'<br>≈ ยานี้ผูกหลายรหัส HOSxP ครั้ง/คน เป็นค่าประมาณ (รวมข้ามรหัส อาจนับซ้ำ)':'')+'</div>';
+      h+='<div class="meta" style="margin-top:6px;font-size:11px">จ่าย HOSxP หน่วย '+esc(unitName)+' · HOSxP/PACK = จำนวนแพ็ค (ปัดขึ้น) x ขนาดบรรจุ '+(pack>0?esc(fmtNum(pack)):'-')+' ('+esc(packName)+' ตาม PO ล่าสุด) · ครั้ง = OPD vn + IPD an ไม่ซ้ำ · คน = hn ไม่ซ้ำ · นับรวมทุกหน่วยจ่าย จึงอาจมากกว่าตารางแยกคลังด้านบน · เดือนแรกและเดือนล่าสุดเป็นยอดบางส่วน (รวมกันนับเป็น 1 เดือน)'+(dv.approx?'<br>≈ ยานี้ผูกหลายรหัส HOSxP ครั้ง/คน เป็นค่าประมาณ (รวมข้ามรหัส อาจนับซ้ำ)':'')+'</div>';
     }
   }
   h+='</div></div>';
@@ -2103,7 +2118,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-14.42";
+var APP_BUILD = "2026-12-14.45";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
