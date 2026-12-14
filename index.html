@@ -1965,7 +1965,7 @@ function bindViewCard(){
 }
 
 /* อัปเดตไอคอนที่ติดตั้งไว้เดิม: เว็บลบทางลัด/แอปที่ติดตั้งแล้วเองไม่ได้ (ระบบปฏิบัติการไม่อนุญาต) จึงพาทำทีละขั้น + ปุ่มติดตั้งใหม่ */
-function iconUpdateGuide(){
+function iconUpdateGuide(why){
   try{ if(typeof refreshIconsGlobal==="function") refreshIconsGlobal(); }catch(e){}
   var ua=navigator.userAgent||"", edge=/Edg\//.test(ua)||/EdgA\//.test(ua), del, ins;
   if(isIOS()){
@@ -1981,7 +1981,7 @@ function iconUpdateGuide(){
     del="เปิดแอป stock_viewer → คลิก ⋮ (มุมขวาบนของหน้าต่างแอป) → \"ถอนการติดตั้ง stock_viewer\" → ยืนยัน แล้วลบทางลัดเดิมบนเดสก์ท็อปทิ้ง (ถ้ามี)";
     ins="กลับมาที่หน้านี้ในเบราว์เซอร์ (ไม่ใช่ในหน้าต่างแอป) กด F5 รีเฟรชหนึ่งครั้ง แล้วกดปุ่ม \"ติดตั้งใหม่\" ด้านล่าง หรือปุ่มรูปดวงตามุมขวาบน → จะมีกล่อง \"ติดตั้ง stock_viewer\" เด้งขึ้น กดติดตั้ง";
   }
-  var h='<div class="msg info" style="position:relative;padding-right:44px"><button type="button" id="icClose" aria-label="ปิด" style="position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.08);font-size:20px;line-height:1;cursor:pointer">&times;</button><b>อัปเดตไอคอนที่ติดตั้งไว้</b><br>เว็บลบหรือเปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (เครื่องไม่อนุญาต) ต้องลบของเก่าแล้วติดตั้งใหม่ 1 ครั้ง ทำตามนี้ (วิธีติดตั้งเหมือนปุ่มรูปดวงตา):'+
+  var h='<div class="msg info" style="position:relative;padding-right:44px"><button type="button" id="icClose" aria-label="ปิด" style="position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.08);font-size:20px;line-height:1;cursor:pointer">&times;</button><b>อัปเดตไอคอนที่ติดตั้งไว้</b>'+(why?'<br><span class="hint">สถานะที่ตรวจได้: '+esc(why)+'</span>':'')+'<br>เว็บลบหรือเปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (เครื่องไม่อนุญาต) ต้องลบของเก่าแล้วติดตั้งใหม่ 1 ครั้ง ทำตามนี้ (วิธีติดตั้งเหมือนปุ่มรูปดวงตา):'+
     '<div style="margin-top:8px"><b>ขั้นที่ 1 ลบไอคอนเก่า</b><br>'+esc(del)+
     ((isIOS()||isMobileUA())?'':'<br><button type="button" class="btn" id="icApps" style="margin-top:6px">คัดลอกลิงก์หน้าจัดการแอป ('+(edge?'edge':'chrome')+'://apps)</button> <span class="hint">เว็บเปิดลิงก์นี้เองไม่ได้ ให้วางในแถบที่อยู่ของเบราว์เซอร์แล้วกด Enter → คลิกขวาที่ stock_viewer → ถอนการติดตั้ง</span>')+'</div>'+
     '<div style="margin-top:8px"><b>ขั้นที่ 2 ติดตั้งใหม่</b><br>'+esc(ins)+'</div>'+
@@ -2006,7 +2006,7 @@ function setBtnIcons(){
   Array.prototype.forEach.call(document.querySelectorAll("img.bico,image.bico"),function(i){ if(!u) return; if(i.tagName.toLowerCase()==="image"){ i.setAttribute("href",u); } else if(i.getAttribute("src")!==u) i.src=u; });
 }
 function isIOS(){ var ua=navigator.userAgent||""; return /iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1); }
-function instLabel(){ return isMobileUA()||isIOS()?"ติดตั้ง Icon ลงหน้าจอ":"ติดตั้ง Icon เครื่อง PC"; }
+function instLabel(){ if(isStandalone()) return "ตรวจ/อัปเดต Icon"; return isMobileUA()||isIOS()?"ติดตั้ง Icon ลงหน้าจอ":"ติดตั้ง Icon เครื่อง PC"; }
 function syncInstBtns(){
   setBtnIcons();
   var show=!isStandalone();
@@ -2015,10 +2015,11 @@ function syncInstBtns(){
   var c=$("inst-card"); if(c){
     var mob=isMobileUA()||isIOS();
     c.querySelector(".nm").textContent=mob?"ติดตั้ง Icon บนหน้าจอโทรศัพท์/แท็บเล็ต":"ติดตั้ง Icon บนเครื่องคอมพิวเตอร์";
-    c.querySelector(".hint").textContent=isStandalone()?"ติดตั้งเป็นแอปบนเครื่องนี้แล้ว (เปิดจากไอคอนบนหน้าจอ)":
+    c.querySelector(".hint").textContent=isStandalone()?"ติดตั้งเป็นแอปบนเครื่องนี้แล้ว · กำลังตรวจรุ่นไอคอน…":
       (mob?"กดแล้วจะได้ไอคอน stock_viewer บนหน้าจอหลักเหมือนแอปทั่วไป Android (Chrome) ติดตั้งได้ทันที ส่วน iPhone/iPad (Safari) ระบบไม่ให้เว็บติดตั้งเอง ปุ่มนี้จะแสดงขั้นตอนให้ทำตาม":
        "กดแล้วหน้านี้จะถูกติดตั้งเป็นแอป มีไอคอนบนเดสก์ท็อป/เมนู Start เปิดเป็นหน้าต่างของตัวเอง ใช้ได้กับ Microsoft Edge และ Google Chrome");
     c.style.display=isStandalone()&&false?"none":"";
+    paintInstHint();
   }
 }
 function dlUrlShortcut(){
@@ -2028,7 +2029,70 @@ function dlUrlShortcut(){
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
   showMsg("info","ดาวน์โหลดไฟล์ stock_viewer.url แล้ว — เปิดโฟลเดอร์ดาวน์โหลด แล้วลากไฟล์ไปวางบนเดสก์ท็อป (หรือคลิกขวา → ส่งไปที่ → เดสก์ท็อป สร้างทางลัด)\nถ้าเบราว์เซอร์ขึ้นเตือนไฟล์ชนิดนี้ ให้เลือกเก็บไว้ได้ (เป็นแค่ทางลัดเปิดหน้านี้)\nทางลัดแบบนี้ยังไม่มีไอคอนของแอป ถ้าต้องการไอคอนให้เลือก “ติดตั้งเป็นแอป”");
 }
-function installPc(){
+/* ===== ตรวจไอคอน + สถานะการติดตั้ง (ปุ่มติดตั้ง Icon ทำงานครบวงจร) =====
+   เว็บถอนการติดตั้ง/เปลี่ยนไอคอนที่ติดตั้งไว้แล้วเองไม่ได้ (ระบบไม่อนุญาต) สิ่งที่ทำได้คือ
+   1) ตรวจว่าไฟล์ไอคอนบนเว็บใช้งานได้จริง (ไม่ว่าง/เป็น PNG)  2) จำ "รุ่นไอคอน" ตอนติดตั้ง แล้วเทียบกับรุ่นล่าสุด
+   3) ถ้าตรงกันบอกว่าไม่ต้องติดตั้งใหม่  4) ถ้าไม่ตรง/ไม่ทราบ พาลบของเก่า + ติดตั้งใหม่ทีละขั้น */
+var ICON_KEY="sv_icon_inst", iconHl=null;
+function iconRec(){ try{ return JSON.parse(localStorage.getItem(ICON_KEY)||"null"); }catch(e){ return null; } }
+function iconRecSet(fp){ try{ localStorage.setItem(ICON_KEY,JSON.stringify({fp:fp,t:Date.now()})); }catch(e){} }
+function iconHealth(){
+  if(!/^https?:$/.test(location.protocol)) return Promise.resolve({ok:false,skip:true,problems:["เปิดจากไฟล์ในเครื่อง ตรวจไอคอนบนเว็บไม่ได้"],fp:""});
+  var ml=document.querySelector('link[rel="manifest"]'), murl=new URL((ml&&ml.href)||"manifest.webmanifest",location.href).href;
+  return fetch(murl,{cache:"no-cache"}).then(function(r){ if(!r.ok) throw new Error("manifest HTTP "+r.status); return r.json(); }).then(function(m){
+    var icons=m.icons||[]; if(!icons.length) return {ok:false,problems:["manifest ไม่มีไอคอน"],fp:""};
+    return Promise.all(icons.map(function(ic){
+      var u=new URL(ic.src,murl).href;
+      return fetch(u,{cache:"no-cache"}).then(function(r){
+        if(!r.ok) return {src:ic.src,err:"HTTP "+r.status};
+        return r.arrayBuffer().then(function(b){
+          if(!b.byteLength) return {src:ic.src,err:"ไฟล์ว่าง 0 ไบต์"};
+          var h=new Uint8Array(b.slice(0,4)); if(!(h[0]===0x89&&h[1]===0x50&&h[2]===0x4E&&h[3]===0x47)) return {src:ic.src,err:"ไม่ใช่ไฟล์ PNG"};
+          return {src:ic.src,buf:b,len:b.byteLength};
+        });
+      }).catch(function(){ return {src:ic.src,err:"โหลดไม่ได้"}; });
+    })).then(function(rs){
+      var bad=rs.filter(function(x){return x.err;}).map(function(x){return x.src+" ("+x.err+")";});
+      var good=rs.filter(function(x){return x.buf;}).sort(function(a,b){return b.len-a.len;});
+      var all=rs.filter(function(x){return x.buf;}).map(function(x){return x.src+":"+x.len;}).join("|");
+      function fin(fp){ return {ok:!bad.length,problems:bad,fp:fp}; }
+      try{ return crypto.subtle.digest("SHA-256",new TextEncoder().encode(all)).then(function(d){
+        return fin(Array.prototype.map.call(new Uint8Array(d).slice(0,6),function(x){return ("0"+x.toString(16)).slice(-2);}).join("")); },function(){ return fin(all); }); }
+      catch(e){ return fin(all); }
+    });
+  }).catch(function(e){ return {ok:false,problems:["ตรวจไม่ได้ ("+(e&&e.message||"error")+")"],fp:""}; });
+}
+function iconStatus(hl){ /* -> {kind:"fresh"|"stale"|"unknown"|"broken", txt} */
+  if(!hl.ok) return {kind:"broken",txt:"ไฟล์ไอคอนบนเว็บมีปัญหา: "+hl.problems.join(", ")};
+  var r=iconRec();
+  if(r&&r.fp===hl.fp) return {kind:"fresh",txt:"ไอคอนที่ติดตั้งไว้เป็นรุ่นล่าสุด"};
+  if(r) return {kind:"stale",txt:"ไอคอนที่ติดตั้งไว้เป็นรุ่นเก่า"};
+  return {kind:"unknown",txt:"ไม่ทราบรุ่นไอคอนที่ติดตั้งไว้ (ติดตั้งก่อนมีระบบตรวจ)"};
+}
+function paintInstHint(){
+  var c=$("inst-card"); if(!c||!isStandalone()) return;
+  iconHealth().then(function(hl){ iconHl=hl; var st=iconStatus(hl), h=c.querySelector(".hint"); if(!h) return;
+    h.textContent="ติดตั้งเป็นแอปบนเครื่องนี้แล้ว · "+st.txt+(st.kind==="fresh"?" ✓ (ไม่ต้องติดตั้งใหม่)":" → กดปุ่มด้านล่างเพื่อดูขั้นตอนอัปเดตไอคอน"); });
+}
+function smartInstall(){
+  showMsg("info","กำลังตรวจไอคอนและสถานะการติดตั้ง…");
+  iconHealth().then(function(hl){
+    iconHl=hl; var st=iconStatus(hl);
+    if(st.kind==="broken"){
+      showMsg("err","ยังติดตั้ง/อัปเดตไอคอนไม่ได้ — "+st.txt+"\nถ้าติดตั้งตอนนี้จะได้ไอคอนว่างหรือรูปเก่า ให้ผู้ดูแลอัปโหลดไฟล์ไอคอนขึ้น GitHub ให้ครบก่อน แล้วกดปุ่มนี้อีกครั้ง");
+      return;
+    }
+    if(isStandalone()){
+      if(st.kind==="fresh"){ showMsg("info","ติดตั้งเป็นแอปแล้ว และไอคอนเป็นรุ่นล่าสุด ✓ ไม่ต้องติดตั้งใหม่\nถ้าไอคอนบนเดสก์ท็อปยังเป็นรูปเก่า แสดงว่า Windows จำรูปเดิมไว้ (แคชไอคอน) → รีสตาร์ท Windows หนึ่งครั้ง"); return; }
+      iconUpdateGuide(st.txt); return;
+    }
+    if(st.kind==="fresh" && !instEvt){ showMsg("info","เคยติดตั้งแล้วและไอคอนเป็นรุ่นล่าสุด ✓ ไม่ต้องติดตั้งใหม่ — เปิดจากไอคอน stock_viewer บนเดสก์ท็อป/เมนู Start"); return; }
+    if(st.kind==="stale" && !instEvt){ iconUpdateGuide(st.txt); return; }
+    installPcChooser();
+  });
+}
+function installPc(){ smartInstall(); }
+function installPcChooser(){
   if(isMobileUA()||isIOS()||isStandalone()){ installApp(); return; }
   showMsg("info","เลือกวิธีติดตั้งบนเครื่องคอมพิวเตอร์");
   var m=document.querySelector("#msg .msg"); if(!m) return;
@@ -2076,7 +2140,7 @@ function installApp(){
   window.scrollTo(0,0);
 }
 window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); instEvt=e; syncInstBtns(); });
-window.addEventListener("appinstalled",function(){ instEvt=null; syncInstBtns(); showMsg("info","ติดตั้งแล้ว — เปิดจากไอคอน stock_viewer บนเดสก์ท็อปหรือเมนู Start ได้เลย"); });
+window.addEventListener("appinstalled",function(){ instEvt=null; iconHealth().then(function(h){ if(h.ok&&h.fp) iconRecSet(h.fp); }); syncInstBtns(); showMsg("info","ติดตั้งแล้ว — เปิดจากไอคอน stock_viewer บนเดสก์ท็อปหรือเมนู Start ได้เลย"); });
 
 /* ===================== แท็บ / เริ่มต้น ===================== */
 $("t-help").innerHTML=HELP_HTML;
@@ -2118,7 +2182,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-14.46";
+var APP_BUILD = "2026-12-14.47";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
