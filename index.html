@@ -408,13 +408,49 @@ function remainOf(iso){
   return {text:"อีก "+parts.join(" ")+" ("+days+" วัน)", level: days<=90?"bad":(days<=180?"warn":"ok"), days:days};
 }
 function packText(qty,size,packUnit,unit){
-  if(!(size>1)) return {main:(fmtNum(qty)+" "+(unit||"")).trim(), sub:""};
+  var u=unit||"";
+  if(!(size>1)) return {main:(fmtNum(qty)+" "+u).trim(), sub:""};
   var packs=Math.floor(qty/size), rem=qty-packs*size;
-  var main=fmtNum(packs,0)+" "+(packUnit||"แพ็ค"); if(rem>0) main+=" + "+fmtNum(rem);
-  return {main:main, sub:(fmtNum(qty)+" "+(unit||"")+" (× "+fmtNum(size)+")").trim()};
+  // บรรทัดหลัก: จำนวนแพ็ค หน่วยแพ็ค (xขนาด หน่วยเล็ก) · เศษไม่เต็มแพ็คต่อท้ายเป็นหน่วยเล็ก
+  var main=fmtNum(packs,0)+" "+(packUnit||"แพ็ค"); if(rem>0) main+=" + "+fmtNum(rem)+" "+u;
+  main+=" (x"+fmtNum(size)+" "+u+")";
+  return {main:main, sub:(fmtNum(qty)+" "+u).trim()};
+}
+// รวมยอดหลายล็อตที่ขนาดแพ็คต่างกัน: จัดกลุ่มตามขนาดแพ็ค แสดง "N กล่อง (xA หน่วย) + M กล่อง (xB หน่วย)"
+// items = [{qty,size,pu}] · บรรทัดรอง = ยอดรวมหน่วยเล็กทั้งหมด
+function packGroups(items,unit){
+  var u=unit||"", g={}, order=[], tot=0;
+  items.forEach(function(it){
+    if(!(it.qty>0)) return; tot+=it.qty;
+    var sz=it.size>1?it.size:1, k=sz+"|"+(sz>1?(it.pu||""):"");
+    if(!g[k]){ g[k]={size:sz,pu:it.pu,qty:0}; order.push(k); }
+    g[k].qty+=it.qty;
+  });
+  if(!order.length) return {main:("0 "+u).trim(), sub:""};
+  if(order.length===1){ var o=g[order[0]]; return packText(o.qty,o.size,o.pu,u); }
+  order.sort(function(a,b){ return g[b].size-g[a].size; });   // แพ็คใหญ่ก่อน หน่วยเล็กล้วนไว้ท้าย
+  var main=order.map(function(k){ var o=g[k]; return packText(o.qty,o.size,o.pu,u).main; }).join(" + ");
+  return {main:main, sub:(fmtNum(tot)+" "+u).trim()};
+}
+function drugPack(d){
+  if(!d.lots||!d.lots.length) return packText(d.totalQty,d.packSize,d.packUnit,d.unit);
+  return packGroups(d.lots.map(function(l){ return {qty:l.qty,size:l.packSize,pu:l.packUnit}; }), d.unit);
+}
+// คลังย่อยไม่มีขนาดแพ็คในข้อมูลตัวเอง → หาจากล็อตเลขเดียวกันของยาเดียวกันในคลังใหญ่ ถ้าไม่เจอใช้แพ็คตัวแทนของยา
+var _sbPkSrc=null,_sbPk={};
+function sbPackOf(iid){
+  if(_sbPkSrc!==drugs){ _sbPkSrc=drugs; _sbPk={}; (drugs||[]).forEach(function(d){ _sbPk[d.itemId]=d; }); }
+  return _sbPk[num(iid)]||null;
+}
+function sbLotPack(pd,lot){
+  if(pd){
+    var hit=null; (pd.lots||[]).forEach(function(l){ if(!hit && l.lotNo===lot && l.packSize>1) hit=l; });
+    if(hit) return {size:hit.packSize,pu:hit.packUnit};
+    return {size:pd.packSize,pu:pd.packUnit};
+  }
+  return {size:1,pu:""};
 }
 
-/* ===================== จัดกลุ่ม 1 ยา = 1 การ์ด ===================== */
 function buildDrugs(rows){
   var map={}, order=[];
   rows.forEach(function(r){
@@ -584,7 +620,7 @@ function renderRpDq(el){
   h+=chipsHtml([["รายการ",fmtNum(list.length,0)]]);
   if(!list.length) h+='<div class="empty">ไม่พบรายการ</div>';
   list.slice(0,V.limit).forEach(function(d){
-    var m=dqMask(d.itemId), pk=packText(d.totalQty,d.packSize,d.packUnit,d.unit), tr=tradeOf(d.itemId);
+    var m=dqMask(d.itemId), pk=drugPack(d), tr=tradeOf(d.itemId);
     var pills=m===0?'<span class="pill" style="color:#067647">ครบถ้วน</span>':dqNames(m).map(function(n){ return '<span class="pill n" style="margin-right:4px">ไม่มี'+esc(n)+'</span>'; }).join("");
     h+='<div class="card dc"><div class="dh"><div class="nm">'+esc(d.itemName)+'</div>'+
        '<div class="meta">รหัส '+d.itemId+' · หน่วย '+esc(d.unit||"—")+(tr&&tr.toLowerCase()!==String(d.itemName).toLowerCase()?' · ชื่อการค้า: '+esc(tr):'')+'</div>'+pills+'</div>'+
@@ -716,7 +752,7 @@ function renderRpMis(el){
   h+=chipsHtml([["รายการ",fmtNum(list.length,0)]]);
   if(!list.length) h+='<div class="empty">ไม่พบรายการ</div>';
   list.slice(0,V.limit).forEach(function(d){
-    var k=misKind(d), pk=packText(d.totalQty,d.packSize,d.packUnit,d.unit), tr=tradeOf(d.itemId);
+    var k=misKind(d), pk=drugPack(d), tr=tradeOf(d.itemId);
     var act=k==="C"?"ตรวจรหัส HOSxP ที่ผูกกับ item นี้ให้สถานะตรงกัน":(k==="A"?(d.totalQty>0?"ยังมีของ: ถ้าใช้ต่อให้เปิดรหัส HOSxP / ถ้าเลิก ใช้ของให้หมดแล้วปิด BMS":"ไม่มีของ: ปิดรหัสฝั่ง BMS ให้ตรงกัน"):"ปิดรหัสฝั่ง HOSxP ให้ตรงกัน (หรือถ้ายังใช้ ให้เปิดฝั่ง BMS)");
     h+='<div class="card dc"><div class="dh"><div class="nm">'+esc(d.itemName)+'</div>'+
        '<div class="meta">รหัส '+d.itemId+' · หน่วย '+esc(d.unit||"—")+(tr&&tr.toLowerCase()!==String(d.itemName).toLowerCase()?' · ชื่อการค้า: '+esc(tr):'')+'</div>'+
@@ -792,7 +828,7 @@ function renderLots(){
   h+=chipsHtml([["รายการยา",fmtNum(rows.length,0)],["ล็อต",fmtNum(lots,0)],["หมดอายุแล้ว",fmtNum(expired,0)],["≤ 180 วัน",fmtNum(soon,0)]]);
   if(!rows.length) h+='<div class="empty">ไม่พบรายการที่ค้นหา</div>';
   rows.slice(0,V.limit).forEach(function(d){
-    var rem=remainOf(d.nearest), pk=packText(d.totalQty,d.packSize,d.packUnit,d.unit);
+    var rem=remainOf(d.nearest), pk=drugPack(d);
     var st=d.useStatus; var cls=st==="Y"?"y":(st==="N"?"n":"");
     h+='<div class="card dc '+rem.level+'"><div class="dh"><div class="nm">'+esc(d.itemName)+'</div>'+
        '<div class="meta">รหัส '+d.itemId+' · '+d.lotCount+' ล็อต · หน่วย '+esc(d.unit||"—")+'</div>'+
@@ -1766,22 +1802,24 @@ function renderSub(){
   if(!list.length) h+='<div class="empty">ไม่พบรายการตามเงื่อนไข</div>';
   list.slice(0,V.limit).forEach(function(o){
     var g=o.g, c=o.c, rem=remainOf(c.near);
+    var pd=sbPackOf(g.iid), pk=packGroups(c.vis.map(function(l){ var q=sbLotPack(pd,l.lot); return {qty:l.lq,size:q.size,pu:q.pu}; }),g.un);
     var use=g.tq>0?('โอนไป Shelf 90 วัน '+fmtNum(g.tq,0)+' · เฉลี่ย '+fmtNum(c.mo,0)+'/เดือน · '+(c.cover==null?'':'พอใช้ ≈ '+fmtNum(c.cover,1)+' เดือน')):'ไม่มียอดโอนไป Shelf ใน 90 วัน';
     var cc=c.cover==null?'':(c.cover<=1?'var(--bad)':(c.cover<=2?'var(--warn)':''));
     h+='<div class="card dc '+rem.level+'"><div class="dh"><div class="nm">'+esc(g.nm)+'</div>'+
        '<div class="meta">รหัส '+esc(g.iid)+(g.ic?' · '+esc(g.ic):'')+' · '+(g.lots.length?c.vis.length+' ล็อต':'ไม่มีล็อต')+' · หน่วย '+esc(g.un||"—")+'</div>'+
        '<div class="sbband" style="background:'+sbCol(g.dep)+'">'+esc(g.dn)+'</div>'+misPillHtml(g.iid)+'</div><div class="db">'+
-       '<div class="row" style="margin-top:0"><div style="flex:3"><div class="lb">คงเหลือรวม</div><div class="big">'+esc(fmtNum(c.total,0))+' '+esc(g.un||"")+'</div><div class="meta">มูลค่า '+esc(fmtNum(c.val,2))+' บาท</div></div>'+
+       '<div class="row" style="margin-top:0"><div style="flex:3"><div class="lb">คงเหลือรวม</div><div class="big">'+esc(pk.main)+'</div>'+(pk.sub?'<div class="meta">'+esc(pk.sub)+'</div>':'')+'<div class="meta">มูลค่า '+esc(fmtNum(c.val,2))+' บาท</div></div>'+
        '<div style="flex:2"><div class="lb">ล็อตใกล้หมดอายุ</div><div class="val">'+esc(fmtDate(c.near))+'</div></div></div>'+
        '<div class="exp '+(g.lots.length?rem.level:'none')+'">'+esc(g.lots.length?rem.text:'คงเหลือ 0 — ไม่มีล็อตในคลังย่อย (เคยรับเข้า)')+'</div>'+
        '<div class="meta" style="margin-top:6px'+(cc?';color:'+cc+';font-weight:700':'')+'">'+esc(use)+'</div>'+
        sbDispHtml(g)+
        (c.vis.length?'<details><summary>แยกดูล็อต ('+c.vis.length+')</summary>':'<div>');
     c.vis.forEach(function(l){
+      var q1=sbLotPack(pd,l.lot), lp=packText(l.lq,q1.size,q1.pu,g.un);
       var r=remainOf(l.ex), w=(r.level==="bad"||r.level==="warn"), col=r.level==="bad"?"var(--bad)":(r.level==="warn"?"var(--warn)":"");
       h+='<div class="lot"><div><div class="ln">'+esc(l.lot||"ไม่ระบุล็อต")+'</div><div class="meta">'+esc(fmtDate(l.ex))+'</div>'+
          '<div class="rem-w'+(w?' w':'')+'"'+(col?' style="color:'+col+'"':'')+'>'+esc(r.text)+'</div></div>'+
-         '<div class="r"><div class="val">'+esc(fmtNum(l.lq,0))+' '+esc(g.un||"")+'</div><div class="meta">'+esc(fmtNum(l.pr,2))+' บาท</div></div></div>';
+         '<div class="r"><div class="val">'+esc(lp.main)+'</div>'+(lp.sub?'<div class="meta">'+esc(lp.sub)+'</div>':'')+'<div class="meta">'+esc(fmtNum(l.pr,2))+' บาท</div></div></div>';
     });
     h+=(c.vis.length?'</details>':'</div>')+'</div></div>';
   });
@@ -2490,7 +2528,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-15.58";
+var APP_BUILD = "2026-12-15.60";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
