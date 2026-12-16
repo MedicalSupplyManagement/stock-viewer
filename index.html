@@ -705,15 +705,24 @@ function dcVendor(r){
 function dcKeep(list){ return list.filter(function(r){ var p=String(r[1]||"").trim(); return p==="1"||p==="3"; }); }
 /* UpdateFlag = A → DateUpdate = DateChange = DateEffect (วัน-เวลาเดียวกัน) */
 function dcOut(seq,r,today,fmt){
-  var p=parseFloat(r[9]), pr=isNaN(p)?r[9]:p, ts=dcDmyT(today), dist=dcVendor(r);
+  var p=parseFloat(r[9]), pr=isNaN(p)?r[9]:p, ts=dcDmyT(new Date(today.getFullYear(),today.getMonth(),today.getDate())), dist=dcVendor(r);
   var core=[r[0],r[1],r[2],r[3],r[4],r[5],"",r[6],r[7],r[8],pr,dist,r[11],r[12],r[13],r[14],pr,"A",ts,ts,ts];
   return fmt==="approve"?[seq].concat(core):core;
+}
+/* ลำดับส่งของวันนั้น (001,002,...) แยกตาม สกส/สปสช เก็บในเครื่อง — ชื่อ = ววดดปป(พ.ศ.)+ลำดับ */
+function dcSeqName(d,fmt){
+  var z=function(n){ return (n<10?"0":"")+n; };
+  var ds=z(d.getDate())+z(d.getMonth()+1)+String(d.getFullYear()+543).slice(2), key="dcseq_"+fmt+"_"+ds, n=0;
+  try{ n=(+localStorage.getItem(key)||0); }catch(e){}
+  n++;
+  try{ localStorage.setItem(key,String(n)); }catch(e){}
+  return ds+("00"+n).slice(-3);
 }
 function dcFile(list,kind,fmt){
   fmt=fmt||RPV.dcFmt||"approve";
   var d=new Date(), z=function(n){ return (n<10?"0":"")+n; };
   var be=String(d.getFullYear()+543).slice(2)+z(d.getMonth()+1)+z(d.getDate());
-  var base=fmt==="approve"?"DrugCatalog_10710_"+(d.getFullYear()+543)+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds()):"10710DrugcatN"+be+"000";
+  var base=fmt==="approve"?"DrugCatalog_10710_"+(d.getFullYear()+543)+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds()):"10710DrugcatN"+(fmt==="nhso"?"สปสช":"สกส")+dcSeqName(d,fmt);
   var sorted=dcKeep(list).sort(function(a,b){ return a[0]<b[0]?-1:(a[0]>b[0]?1:0); });
   var head=fmt==="approve"?DC_HEAD.map(function(h){ return h[0]; }):DC_HEAD_SKS.map(function(h){ return fmt==="nhso"?h.toUpperCase():h; });
   var wid=fmt==="approve"?DC_HEAD.map(function(h){ return h[1]; }):DC_WID_SKS;
@@ -1514,9 +1523,11 @@ function scDetailHtml(drug,w,key,all,S,pk,pkName,uName,Q){
   o+='</div><div class="meta" style="margin-top:4px">'+(LR?'รับ/จ่าย = หารด้วยแพ็คของล็อตในแถวนั้น · คงเหลือ = แยกรายล็อตตามลำดับสต๊อกการ์ด คั่นด้วย + (เศษ = หน่วยเล็กที่เหลือ) · ':hasPk?'รับ/จ่าย/คงเหลือ = จำนวน'+esc(pkName)+' x'+fmtNum(pk,0)+' (เศษ = '+esc(uName)+' ที่เหลือ หรือแพ็ค 1) · ':'')+'ราคา = มูลค่า ÷ จำนวนของแถวนั้น · มูลค่าคงเหลือสะสมจากมูลค่ารับ−จ่าย'+(approx?' (มียอดตั้งต้นก่อนช่วงข้อมูล จึงเป็นค่าประมาณ)':'')+' · แสดงตามตัวกรอง "ทั้งหมด/เฉพาะรับ/เฉพาะจ่าย"</div>';
   /* เก็บข้อมูลส่งออกของทุกแถวที่กรองไว้ (ไม่ใช่เฉพาะหน้าที่เห็น) — ส่งออกด้วยตัวส่งออกเดียวกับหน้าคลังย่อย */
   var d0=new Date(), z=function(x){ return (x<10?"0":"")+x; };
-  var xr=[["สต๊อกการ์ด "+drug.name+" · รหัส "+drug.code+" · "+whName(w)],["ส่งออกเมื่อ "+fmtDT(d0)+" · "+fmtNum(n,0)+" รายการ"+((V.from||V.to)?(" · ช่วง "+(V.from||"…")+" ถึง "+(V.to||"…")):"")+" · หน่วย "+uName+(approx?" · มูลค่าคงเหลือเป็นค่าประมาณ":"")],[],H.slice()];
-  rows.forEach(function(r){ var isIn=r.isIn; xr.push([seqOf.get(r),scDmy(r.date),r.invName||r.ct||"",r.inv,r.lot,scDmy(r.exp),Math.round((prOf.get(r)||0)*1e5)/1e5,isIn?"IN":"OUT",r.inQ,Math.round(r.inM*100)/100,r.outQ,Math.round(r.outM*100)/100,r.left,Math.round(valOf.get(r)*100)/100,r.left+" x 1 "+uName,scDt(r.dt)].concat((hasPk||LR)?(LR&&LR.get(r)?[LR.get(r).inT,LR.get(r).outT,LR.get(r).balT]:[scPk(r.inQ,pk)||"0",scPk(r.outQ,pk)||"0",scPk(r.left,pk)]):[])); });
-  SC_EXP[w]={rows:xr,widths:[7,11,40,14,11,11,10,8,9,12,9,12,10,14,18,18,14,14,14],base:"Stockcard_"+drug.code+"_w"+w+"_"+d0.getFullYear()+z(d0.getMonth()+1)+z(d0.getDate())+"_"+z(d0.getHours())+z(d0.getMinutes()),drug:drug.name};
+  var xH=Hs.slice(), xr=[["สต๊อกการ์ด "+drug.name+" · รหัส "+drug.code+" · "+whName(w)],["ส่งออกเมื่อ "+fmtDT(d0)+" · "+fmtNum(n,0)+" รายการ"+((V.from||V.to)?(" · ช่วง "+(V.from||"…")+" ถึง "+(V.to||"…")):"")+" · หน่วย "+uName+(approx?" · มูลค่าคงเหลือเป็นค่าประมาณ":"")],[],xH];
+  rows.forEach(function(r){ var isIn=r.isIn, L=LR&&LR.get(r), what=(r.invName||r.ct||"")+(r.ct&&r.invName&&r.ct!==r.invName?" ("+r.ct+")":"");
+    xr.push([seqOf.get(r),scDmy(r.date),what,r.inv,r.lot,scDmy(r.exp),prOf.get(r)?fmtNum(prOf.get(r),5):"",isIn?"IN":"OUT",L?L.inT:(r.inQ?scPk(r.inQ,pk):"0"),scNf(r.inM),L?L.outT:(r.outQ?scPk(r.outQ,pk):"0"),scNf(r.outM),L?L.balT:scPk(r.left,pk),scNf(valOf.get(r)),fmtNum(r.left,0)+" x 1 "+uName,scDt(r.dt)]); });
+  xr.push(["รวม "+fmtNum(n,0)+" รายการ (ทุกหน้า)","","","","","","","",scPk(sIn,pk),scNf(sInM),scPk(sOut,pk),scNf(sOutM),"","","",""]);
+  SC_EXP[w]={rows:xr,widths:[7,11,40,14,11,11,10,8,22,12,22,12,36,14,18,18],base:"Stockcard_"+drug.code+"_w"+w+"_"+d0.getFullYear()+z(d0.getMonth()+1)+z(d0.getDate())+"_"+z(d0.getHours())+z(d0.getMinutes()),drug:drug.name};
   return o;
 }
 function renderSc(){
@@ -2719,7 +2730,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-17.63";
+var APP_BUILD = "2026-12-17.64";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
