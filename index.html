@@ -200,6 +200,7 @@ table.dt th{font-size:12px;background:#f8fafc}
 table.dt tr.tot td{font-weight:700;background:#f8fafc}
 table.scx th,table.scx td{padding:4px 6px}
 table.scx thead th{position:sticky;top:0;z-index:3;background:#eef2f7}
+table.scx thead th,table.scx thead th:first-child{text-align:center;vertical-align:middle;line-height:1.25}
 table.scx td.wr{white-space:normal;text-align:left;min-width:200px;max-width:250px;line-height:1.3}
 table.scx td.gx,table.scx th.gx{background:#f7f9fc;font-size:inherit;font-weight:inherit}
 table.scx th.gx{background:#e3e9f2;font-weight:700}
@@ -1634,7 +1635,15 @@ function scLotRows(drug,w,all,key,uName){
     bal[r.lot]=Math.round(((bal[r.lot]||0)+r.inQ-r.outQ)*1000)/1000;
     var pk=scLotPackOf(drug.id,w,r.lot);
     var parts=Object.keys(bal).filter(function(k){ return bal[k]>0.0005; }).sort(function(a,b){ return (exp[a]||"9")<(exp[b]||"9")?-1:((exp[a]||"9")>(exp[b]||"9")?1:(a<b?-1:1)); })
-      .map(function(k){ return scLotTxt(bal[k],scLotPackOf(drug.id,w,k),uName); });
+      ;
+    /* รวมล็อตที่แพ็คเหมือนกัน (ขนาด+หน่วยเท่ากัน) เป็นก้อนเดียว ก่อนหารแพ็ค — เรียงตามล็อตที่หมดอายุก่อน */
+    var grp=[], gix={};
+    parts.forEach(function(k){
+      var pkk=scLotPackOf(drug.id,w,k), sz=(pkk&&pkk.size>1)?pkk.size:1, gk=sz+"|"+(sz>1?(pkk.pu||""):"");
+      if(!(gk in gix)){ gix[gk]=grp.length; grp.push({pk:pkk,q:0}); }
+      grp[gix[gk]].q+=bal[k];
+    });
+    parts=grp.map(function(g){ return scLotTxt(g.q,g.pk,uName); });
     res.set(r,{inT:r.inQ?scLotTxt(r.inQ,pk,uName):"0",outT:r.outQ?scLotTxt(r.outQ,pk,uName):"0",balT:parts.length?parts.join(" + "):"0"});
   });
   return res;
@@ -1657,7 +1666,7 @@ function scDetailHtml(drug,w,key,all,S,pk,pkName,uName,Q){
   if(!n){ return o+'<div class="meta" style="margin-top:6px">ไม่มีรายการในช่วงที่เลือก</div>'; }
   var H=['ลำดับ','วันที่','หน่วยงาน / รายการ','เลขเอกสาร','Lot No.','วันหมดอายุ','ราคา','ประเภท','รับ','มูลค่ารับ','จ่าย','มูลค่าจ่าย','คงเหลือ','มูลค่าคงเหลือ'+(approx?' ~':''),'หน่วยเบิก (คงเหลือ)','Date/Time'];
   var Hs=H.slice();   /* หัวตารางบนจอ: ช่อง รับ/จ่าย/คงเหลือ แสดงเป็นแพ็คอยู่แล้ว จึงไม่ซ้ำคอลัมน์แพ็คท้ายตาราง — ไฟล์ส่งออกยังมีครบ */
-  if(LR){ Hs[8]='รับ (แพ็คตามล็อต)'; Hs[10]='จ่าย (แพ็คตามล็อต)'; Hs[12]='คงเหลือ (แยกตามล็อต)'; H.push('จำนวนรับ (แพ็คตามล็อต)','จำนวนจ่าย (แพ็คตามล็อต)','คงเหลือ (แยกตามล็อต)'); }
+  if(LR){ Hs[8]='รับ (แพ็ค)'; Hs[10]='จ่าย (แพ็ค)'; Hs[12]='คงเหลือ (แพ็ค)'; H.push('จำนวนรับ (แพ็คตามล็อต)','จำนวนจ่าย (แพ็คตามล็อต)','คงเหลือ'); }
   else if(hasPk){ Hs[8]='รับ (แพ็ค x'+fmtNum(pk,0)+')'; Hs[10]='จ่าย (แพ็ค x'+fmtNum(pk,0)+')'; Hs[12]='คงเหลือ (แพ็ค x'+fmtNum(pk,0)+')'; H.push('จำนวนรับ (x'+fmtNum(pk,0)+')','จำนวนจ่าย (x'+fmtNum(pk,0)+')','คงเหลือ (x'+fmtNum(pk,0)+')'); }
   o+='<div style="overflow:auto;max-height:70vh;margin-top:6px;border:1px solid var(--line);border-radius:8px"><table class="dt scx" style="font-size:'+fs+'px"><thead><tr>'+Hs.map(function(t,i){ return '<th'+(i>=14?' class="gx"':'')+'>'+esc(t)+'</th>'; }).join('')+'</tr></thead><tbody>';
   sl.forEach(function(r){
@@ -1674,7 +1683,7 @@ function scDetailHtml(drug,w,key,all,S,pk,pkName,uName,Q){
   o+='<div class="sc-pager"><span class="meta">หน้า</span>';
   var pgs=[]; for(var i2=1;i2<=pages;i2++){ if(pages<=9||i2===1||i2===pages||Math.abs(i2-pg)<=2) pgs.push(i2); else if(pgs[pgs.length-1]!==0) pgs.push(0); }
   pgs.forEach(function(i3){ o+=i3===0?'<span class="meta">…</span>':'<button type="button" class="sc-pg'+(i3===pg?' on':'')+'" data-w="'+w+'" data-p="'+i3+'">'+i3+'</button>'; });
-  o+='</div><div class="meta" style="margin-top:4px">'+(LR?'รับ/จ่าย = หารด้วยแพ็คของล็อตในแถวนั้น · คงเหลือ = แยกรายล็อตตามลำดับสต๊อกการ์ด คั่นด้วย + (เศษ = หน่วยเล็กที่เหลือ) · ':hasPk?'รับ/จ่าย/คงเหลือ = จำนวน'+esc(pkName)+' x'+fmtNum(pk,0)+' (เศษ = '+esc(uName)+' ที่เหลือ หรือแพ็ค 1) · ':'')+'ราคา = มูลค่า ÷ จำนวนของแถวนั้น · มูลค่าคงเหลือสะสมจากมูลค่ารับ−จ่าย'+(approx?' (มียอดตั้งต้นก่อนช่วงข้อมูล จึงเป็นค่าประมาณ)':'')+' · แสดงตามตัวกรอง "ทั้งหมด/เฉพาะรับ/เฉพาะจ่าย"</div>';
+  o+='</div><div class="meta" style="margin-top:4px">'+(LR?'รับ/จ่าย = หารด้วยแพ็คของล็อตในแถวนั้น · คงเหลือ = รวมล็อตที่แพ็คเหมือนกัน แพ็คต่างกันแยกตามลำดับหมดอายุ คั่นด้วย + (เศษ = หน่วยเล็กที่เหลือ) · ':hasPk?'รับ/จ่าย/คงเหลือ = จำนวน'+esc(pkName)+' x'+fmtNum(pk,0)+' (เศษ = '+esc(uName)+' ที่เหลือ หรือแพ็ค 1) · ':'')+'ราคา = มูลค่า ÷ จำนวนของแถวนั้น · มูลค่าคงเหลือสะสมจากมูลค่ารับ−จ่าย'+(approx?' (มียอดตั้งต้นก่อนช่วงข้อมูล จึงเป็นค่าประมาณ)':'')+' · แสดงตามตัวกรอง "ทั้งหมด/เฉพาะรับ/เฉพาะจ่าย"</div>';
   /* เก็บข้อมูลส่งออกของทุกแถวที่กรองไว้ (ไม่ใช่เฉพาะหน้าที่เห็น) — ส่งออกด้วยตัวส่งออกเดียวกับหน้าคลังย่อย */
   var d0=new Date(), z=function(x){ return (x<10?"0":"")+x; };
   var xH=Hs.slice(), xr=[["สต๊อกการ์ด "+drug.name+" · รหัส "+drug.code+" · "+whName(w)],["ส่งออกเมื่อ "+fmtDT(d0)+" · "+fmtNum(n,0)+" รายการ"+((V.from||V.to)?(" · ช่วง "+(V.from||"…")+" ถึง "+(V.to||"…")):"")+" · หน่วย "+uName+(approx?" · มูลค่าคงเหลือเป็นค่าประมาณ":"")],[],xH];
@@ -2364,7 +2373,7 @@ function xlsxBlob(rows,widths,headRow,sheetName,sx){
     ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+(sheetName||"Request")+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
     ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+(sx.numFmts.length?'<numFmts count="'+sx.numFmts.length+'">'+sx.numFmts.map(function(n){ return '<numFmt numFmtId="'+n[0]+'" formatCode="'+x(n[1]).replace(/"/g,"&quot;")+'"/>'; }).join("")+'</numFmts>':'')+'<fonts count="'+(2+sx.fonts.length)+'"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>'+sx.fonts.join("")+'</fonts><fills count="'+(2+sx.fills.length)+'"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+sx.fills.join("")+'</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+(2+sx.xfs.length)+'"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+sx.xfs.join("")+'</cellXfs></styleSheet>'],
+    ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+(sx.numFmts.length?'<numFmts count="'+sx.numFmts.length+'">'+sx.numFmts.map(function(n){ return '<numFmt numFmtId="'+n[0]+'" formatCode="'+x(n[1]).replace(/"/g,"&quot;")+'"/>'; }).join("")+'</numFmts>':'')+'<fonts count="'+(2+sx.fonts.length)+'"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>'+sx.fonts.join("")+'</fonts><fills count="'+(2+sx.fills.length)+'"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+sx.fills.join("")+'</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+(2+sx.xfs.length)+'"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+sx.xfs.join("")+'</cellXfs></styleSheet>'],
     ["xl/worksheets/sheet1.xml",sheet]
   ]);
 }
