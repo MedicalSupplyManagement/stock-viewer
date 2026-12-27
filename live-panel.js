@@ -1,8 +1,10 @@
 /* live-panel.js — แผงเรียลไทม์ของ stock_viewer (แยกไฟล์ ไม่ยัดลง index.html ทั้งก้อน)
    หน้าที่:
    1) แสดงแถบสถานะ + ปุ่ม "เปิด/ปิดเรียลไทม์" (ต้องใส่ PIN) — ปุ่มนี้สั่งให้ Delphi เริ่ม/หยุดส่ง
-   2) ขณะแท็บเปิดอยู่ ถามสถานะจาก Worker เป็นระยะ แล้วแสดง "ข้อมูลที่ใหม่กว่า" รายส่วน ระหว่าง API กับคลาวด์ (GitHub)
-      - ข้อมูลคลาวด์ยังโหลดแบบเดิม ไม่ถูกแก้ · ปิดสวิตช์ = หยุดรับของใหม่ แต่ไม่ย้อนไปแสดงของที่เก่ากว่า
+   2) ขณะแท็บเปิดอยู่ ถามสถานะจาก Worker เป็นระยะ ถ้ามีชุดใหม่กว่า Cloud ก็แสดงแทน "ทั้งชุด"
+      - หนึ่งชุด = คลัง + การจ่ายผู้ป่วย (HOSxP) เวลาเดียวกันครบทุกส่วน ไม่ผสมทีละส่วนกับ Cloud
+      - ชุดไม่ครบหรือโหลดพลาดแม้ส่วนเดียว = ไม่ใช้เลย คงชุดเดิมไว้
+      - ปิดสวิตช์ = หยุดรับของใหม่ แต่ไม่ย้อนไปแสดงของที่เก่ากว่า
    ความปลอดภัย: หน้าเว็บคุยกับ Worker เท่านั้น ไม่เคยคุยกับเครื่อง PC · PIN ไม่ถูกเก็บถาวร (เก็บใน sessionStorage ของแท็บนี้เท่านั้น)
    ต้องมีตัวแปรของหน้าหลักให้ใช้: snap, setSnap, $, esc */
 (function () {
@@ -10,7 +12,7 @@
   // ที่อยู่ Worker — แก้ที่นี่หลังติดตั้งจริง (หรือสั่งในคอนโซล: svLive.setUrl("https://...") แล้วรีเฟรช)
   var DEFAULT_URL = "https://ia007-live.musicday1000.workers.dev";
   var POLL_MS = 20000;          // ถามสถานะทุก 20 วินาทีเมื่อแท็บมองเห็นอยู่
-  var SECTIONS = ["lots", "pending", "pending_po", "sub", "po", "warehouses", "info", "draws", "sc", "rq", "ct", "dq"];
+  var SECTIONS = ["lots", "pending", "pending_po", "sub", "po", "warehouses", "info", "draws", "sc", "rq", "ct", "dq", "disp", "dsum", "dcat"];
 
   var url = DEFAULT_URL;
   try { url = localStorage.getItem("sv_live_url") || DEFAULT_URL; } catch (e) {}
@@ -18,12 +20,12 @@
   if (!/^https:\/\//i.test(url)) return;   // ไม่ได้ตั้งที่อยู่ที่ปลอดภัย = ไม่แสดงแผงเลย
 
   var st = null;               // สถานะล่าสุดจาก /api/state
-  var have = {};               // ส่วนที่โหลดแล้ว: name -> {hash, checked, data} (จำไว้ในเครื่องด้วย)
+  var have = null;             // ชุด API ที่โหลดครบแล้ว: {t, parts:{name:{hash,data}}} (จำไว้ในเครื่องด้วย)
   var loading = false;
   var timer = null, busy = false, errMsg = "";
   var base = null;             // ชุดจากคลาวด์ตามที่หน้าหลักโหลดมา (ไม่แก้ไข)
   var orig = null, shown = "";
-  var usedCount = 0, usedNewest = 0;
+  var used = false;
   var bar, btn, lbl, lastH = -1;
   var badge = null, menu = null;
   // ปุ่ม API: โลโก้สายฟ้าของ T ตัดเปลวไฟออกแล้ว (ฝังในไฟล์ ไม่ต้องอัปโหลดรูปแยก)
@@ -41,15 +43,16 @@
     return Math.round(d / 86400) + " วันที่แล้ว";
   }
 
-  // ข้อมูลให้บรรทัดเวลาใต้ชื่อแอป (หน้าหลักเป็นคนวาด) · เวลา = คงคลัง (lots) ที่ตรวจล่าสุดถ้าใช้ของ API
+  // ข้อมูลให้บรรทัดเวลาใต้ชื่อแอป (หน้าหลักเป็นคนวาด) · เวลาเดียวของทั้งชุด
   function info() {
-    var on = !!(st && st.live);
-    var wait = st && !on && !errMsg && !loading ? fresh() : [];
-    var lots = have.lots && newer(have.lots.checked);
+    var on = !!(st && st.live), t = setTime();
     return {
-      used: usedCount, t: usedCount ? (lots ? have.lots.checked : usedNewest) : 0,
+      used: used, t: used ? have.t : 0,
       on: on, online: !st || !!st.senderOnline, err: errMsg, loading: loading,
-      waitT: wait.length ? Math.max.apply(null, wait.map(function (n) { return st.sections[n].checked; })) : 0
+      cloudT: base && base.fetched_at ? base.fetched_at : "", cloudHx: base && base.disp_fetched_at ? base.disp_fetched_at : "",
+      // เพิ่งเปิดสวิตช์ เครื่องส่งกำลังดึงชุดแรก
+      first: on && !errMsg && (!t || t < (st.liveChangedAt || 0)),
+      waitT: st && !on && !errMsg && !loading && fresh() ? t : 0
     };
   }
 
@@ -79,18 +82,26 @@
     });
   }
 
-  // เวลาตรวจฐานข้อมูลฝั่ง API ใหม่กว่าชุดคลาวด์ไหม
-  function newer(checked) {
+  // เวลาของชุดบนตัวกลาง · 0 = ยังไม่ครบทุกส่วนหรือเวลาไม่ตรงกัน จึงไม่ใช้
+  function setTime() {
+    var s = st && st.sections, t = 0, i, x;
+    if (!s) return 0;
+    for (i = 0; i < SECTIONS.length; i++) {
+      x = s[SECTIONS[i]];
+      if (!x || (t && x.checked !== t)) return 0;
+      t = x.checked;
+    }
+    return t;
+  }
+  function newer(t) {
     var cloud = base && base.fetched_at ? Date.parse(base.fetched_at) : 0;
-    return !cloud || checked * 1000 > cloud;
+    return !!t && (!cloud || t * 1000 > cloud);
   }
-  function apiNewer(n) {
-    var s = st && st.sections && st.sections[n];
-    return !!s && newer(s.checked);
+  function changed() {
+    return SECTIONS.filter(function (n) { return !(have && have.parts[n] && have.parts[n].hash === st.sections[n].hash); });
   }
-  function fresh() {
-    return SECTIONS.filter(function (n) { return apiNewer(n) && !(have[n] && have[n].hash === st.sections[n].hash); });
-  }
+  // มีชุดครบที่ใหม่กว่า Cloud และเครื่องนี้ยังไม่ได้โหลด
+  function fresh() { return newer(setTime()) && changed().length > 0; }
 
   // จำชุด API ที่โหลดแล้วไว้ในเครื่อง ปิดแอปแล้วเปิดใหม่ยังอยู่ (เปิดไม่ได้ก็แค่ไม่จำ)
   function store(mode, fn) {
@@ -104,82 +115,82 @@
       };
     } catch (e) {}
   }
-  function save() { store("readwrite", function (s) { s.put(have, "have"); }); }
+  function save() { store("readwrite", function (s) { s.put(have, "set"); s.delete("have"); }); }
   function restore() {
     store("readonly", function (s) {
-      var g = s.get("have");
+      var g = s.get("set");
       g.onsuccess = function () {
-        var k;
-        for (k in (g.result || {})) if (!have[k]) have[k] = g.result[k];
+        var r = g.result;
+        if (!have && r && r.t && r.parts && SECTIONS.every(function (n) { return r.parts[n]; })) have = r;
         applyAll(); paint();
       };
     });
   }
 
-  // ประกอบชุดที่จะแสดง = ชุดคลาวด์ + ส่วน API ที่ใหม่กว่า (สร้างออบเจกต์ใหม่ ไม่แตะชุดคลาวด์)
+  // เลือกทั้งชุด: ชุด API ถ้าใหม่กว่า ไม่อย่างนั้นชุด Cloud (สร้างออบเจกต์ใหม่ ไม่แตะชุด Cloud)
   function merge() {
-    usedCount = 0; usedNewest = 0;
-    var out = {}, key = [], k;
-    if (!base) return { data: null, key: "" };
+    used = !!have && newer(have.t);
+    if (!used) return { data: base, key: "cloud:" + (base ? base.fetched_at : ""), extra: null };
+    var out = {}, k, at = new Date(have.t * 1000).toISOString();
     for (k in base) out[k] = base[k];
-    SECTIONS.forEach(function (n) {
-      var h = have[n];
-      if (!h || h.data == null || !newer(h.checked)) return;
-      var d = h.data;
-      // ยอดใช้จริง (hx) ของ Request มาจาก HOSxP: ถ้าคลาวด์ใหม่กว่าให้คงของคลาวด์
-      if (n === "rq" && base.rq && base.rq.hx && (!d.hx || Date.parse(base.rq.hx_at) > Date.parse(d.hx_at || 0))) {
-        var r = {}, x;
-        for (x in d) r[x] = d[x];
-        r.hx = base.rq.hx; r.hx_at = base.rq.hx_at; d = r;
-      }
-      out[n] = d; usedCount++;
-      if (h.checked > usedNewest) usedNewest = h.checked;
-      key.push(n + ":" + h.hash);
-    });
-    return { data: out, key: key.join(",") };
+    SECTIONS.forEach(function (n) { if (n !== "dsum" && n !== "dcat") out[n] = have.parts[n].data; });
+    out.fetched_at = out.disp_fetched_at = at;
+    return {
+      data: out, extra: { dsum: have.parts.dsum.data, dcat: have.parts.dcat.data },
+      key: "api:" + SECTIONS.map(function (n) { return have.parts[n].hash; }).join(",")
+    };
   }
 
   function applyAll() {
     if (!orig) return;
     var m = merge();
-    if (!m.data || m.key === shown) return;
+    if (!m.data) return;
+    if (m.key === shown) {   // เนื้อหาเดิม แค่ตรวจใหม่: เลื่อนเวลาโดยไม่วาดตารางใหม่
+      if (used && typeof snap !== "undefined" && snap) snap.fetched_at = snap.disp_fetched_at = m.data.fetched_at;
+      return;
+    }
     shown = m.key;
-    orig(m.data);
+    show(m, m.data);
+  }
+  function show(m, data) {
+    if (window.useApiExtra) window.useApiExtra(m.extra);
+    var r = orig(data);
+    if (typeof openId !== "undefined" && openId && window.renderInfo) window.renderInfo();
+    return r;
   }
 
   // โหลดให้ครบทุกส่วนก่อน แล้วค่อยเปลี่ยนพร้อมกัน ส่วนไหนพลาดก็คงชุดเดิมไว้ทั้งชุด
   function pull() {
-    if (!st || !st.sections) return Promise.resolve();
-    var got = {};
-    var jobs = fresh().map(function (n) {
-      var s = st.sections[n];
+    var t = setTime(), sec = st && st.sections, got = {};
+    if (!newer(t)) return Promise.resolve();
+    var jobs = changed().map(function (n) {
+      var s = sec[n];
       // ใส่ ?h= ให้ URL ต่างกันทุกเวอร์ชัน กันแคชของเบราว์เซอร์/service worker คืนของเก่า
       return api("/api/data/" + n + "?h=" + s.hash, { cache: "no-store" }).then(function (r) {
         var tag = r.headers.get("ETag");
         if (tag && tag.indexOf(s.hash) < 0) throw new Error("ชุดข้อมูลเปลี่ยนระหว่างโหลด");
         return r.json();
-      }).then(function (d) { got[n] = { hash: s.hash, checked: s.checked, data: d }; });
+      }).then(function (d) { got[n] = { hash: s.hash, data: d }; });
     });
     return Promise.all(jobs).then(function () {
-      var k;
-      for (k in got) have[k] = got[k];
-      if (jobs.length) save();
+      if (have && have.t === t && !jobs.length) return;
+      var parts = {};
+      SECTIONS.forEach(function (n) { parts[n] = got[n] || have.parts[n]; });
+      have = { t: t, parts: parts };
+      save();
       applyAll();
     });
   }
 
-  // ส่วนที่เนื้อหาเท่าเดิมแต่ถูกตรวจใหม่ ให้เลื่อนเวลาตาม
+  // สวิตช์ปิดอยู่ แต่ทั้งชุดเนื้อหาเท่าเดิมและถูกตรวจใหม่ ให้เลื่อนเวลาตาม
   function touch() {
-    var n, s;
-    for (n in have) {
-      s = st.sections && st.sections[n];
-      if (s && s.hash === have[n].hash && s.checked > have[n].checked) have[n].checked = s.checked;
-    }
+    var t = setTime();
+    if (have && t > have.t && !changed().length) { have.t = t; save(); }
     applyAll();
   }
 
   function tapLoad() {
-    if (busy || !st || st.live || !fresh().length) return;
+    if (busy || !st || st.live || !fresh()) return;
     busy = true; loading = true; paint();
     pull().then(function () { busy = false; loading = false; paint(); }, function () {
       busy = false; loading = false; paint();
@@ -207,7 +218,12 @@
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Pin": pin },
       body: JSON.stringify({ live: want })
-    }).then(function () { setPin(pin); errMsg = ""; })
+    }).then(function () {
+      setPin(pin); errMsg = "";
+      var tm = used ? new Date(have.t * 1000) : null;
+      if (typeof showMsg === "function") showMsg("info", want ? "เปิด API แล้ว · รอชุดใหม่ราว 2–3 นาที" :
+        "ปิด API แล้ว" + (tm ? " · ตัวเลขหยุดที่ " + p2(tm.getHours()) + ":" + p2(tm.getMinutes()) : ""));
+    })
       .catch(function (e) {
         setPin("");
         if (e.status === 401) window.alert("PIN ไม่ถูกต้อง");
@@ -292,7 +308,7 @@
       base = s;
       var m = merge();
       shown = m.key;
-      var r = orig.call(this, m.data || s);
+      var r = show(m, m.data || s);
       paint();
       return r;
     };
