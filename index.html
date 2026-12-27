@@ -1190,6 +1190,8 @@ function buildIndex(s){
 }
 function tradeOf(id){ var i=infoMap[num(id)], t=i&&i.trade_name?String(i.trade_name).trim():""; return (t&&t!=="-")?t:""; }
 var OFF_M={ref:null,m:{}};
+// ลำดับผู้รับผิดชอบในตัวกรอง · ชื่อที่ไม่อยู่ในรายการต่อท้ายตามตัวอักษร
+function offCmp(a,b){ var o=["ภก.ธวัช","ภก.T","ภญ.เม","ภญ.แคลร์"], i=o.indexOf(a), j=o.indexOf(b); if(i<0) i=o.length; if(j<0) j=o.length; return i-j || (a<b?-1:a>b?1:0); }
 function officerOf(id){   // ผู้รับผิดชอบ: อ่านจากข้อมูล Request (คลังยา) ของสำเนา — ถ้ายาไม่อยู่ใน Request จะไม่มีชื่อ
   var rq=snap&&snap.rq; if(!rq||!rq.rows) return "";
   if(OFF_M.ref!==rq){ var m={}; rq.rows.forEach(function(a){ var o=a[8]==null?"":String(a[8]).trim(); if(o) m[num(a[0])]=o; }); OFF_M={ref:rq,m:m}; }
@@ -1909,7 +1911,7 @@ function renderMm(){
   var cnt={all:all.length,low:0,high:0,draw:0,buy:0};
   all.forEach(function(c){ if(c.buy>0) cnt.buy++; if(c.st==="ต่ำกว่า Min") cnt.low++; if(c.st==="เกิน Max") cnt.high++; if(c.n!==12) cnt.draw++; });
   var offs={}, offBlank=false; all.forEach(function(c){ var oo=officerOf(c.d.itemId); if(oo) offs[oo]=1; else offBlank=true; });
-  var ol=Object.keys(offs).sort();
+  var ol=Object.keys(offs).sort(offCmp);
   if(V.off && V.off!=="\u0001" && !offs[V.off]) V.off="";
   var list=all.filter(function(c){
     if(V.flt==="low"&&c.st!=="ต่ำกว่า Min") return false;
@@ -2371,7 +2373,7 @@ function renderRq(){
   var zl=Object.keys(zones).sort();
   if(V.zone && !zones[V.zone]) V.zone="";
   var offs={}, offBlank=false; RQ_C.rows.forEach(function(r){ if(r.off) offs[r.off]=1; else offBlank=true; });
-  var ol=Object.keys(offs).sort();
+  var ol=Object.keys(offs).sort(offCmp);
   if(V.off && V.off!=="\u0001" && !offs[V.off]) V.off="";
   var h='<div class="meta" style="margin:2px 0 8px">คลังใหญ่ (คลังยา) · ข้อมูลคลังดึงเมื่อ '+esc(fmtDT(rq.at))+' · อ้างอิงวันที่ '+esc(fmtDate(String(rq.ds||"")))+
     (RQ_C.rows.some(function(r){ return r.cfl&&(r.cfl.no||r.cfl.b||r.cfl.e); })?'<br><span style="color:#1d4ed8">ตัวอักษรสีน้ำเงิน = เติมจากสัญญา e-bidding ด้วยรหัสสินค้า</span>':'')+'<br>ยอดใช้จริง HOSxP 6 เดือน: '+(RQ_C.hasHx&&rq.hx_at?('ดึงเมื่อ '+esc(fmtDT(rq.hx_at))):'<b style="color:var(--warn)">ยังไม่ได้ดึง (ขั้นที่ 2) — คอลัมน์ HOSxP แสดง —</b>')+'</div>';
@@ -3058,5 +3060,6 @@ function refreshIcons(){try{
   }
 })();
 </script>
+<script src="live-panel.js"></script>
 </body>
 </html>
