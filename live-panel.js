@@ -197,9 +197,7 @@
       "#livebar .ic::before{content:'';position:absolute;left:0;top:6px;width:40px;height:40px;border-radius:50%;transition:box-shadow .4s}" +
       "#livebar.on .ic::before{box-shadow:0 0 0 2.5px #e879f9,0 0 9px 3px rgba(217,70,239,.85)}" +
       "#livebar button:disabled{opacity:.6;cursor:default}" +
-      "#livebar .t{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;font-size:10.5px;line-height:1.35;color:#fff;padding:3px 7px;border:1px solid rgba(255,255,255,.4);border-radius:8px;background:rgba(255,255,255,.1)}" +
-      "#livebar.on .t{border-color:#d8b4fe;box-shadow:0 0 6px rgba(217,70,239,.55)}" +
-      "#livebar.err .t{border-color:#fca5a5;background:rgba(127,29,29,.45)}";
+      "#livebar .t{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;font-size:10.5px;line-height:1.35;color:#fff;padding:3px 7px;border:0;background:transparent}";
     document.head.appendChild(css);
     bar = document.createElement("div");
     bar.id = "livebar";
