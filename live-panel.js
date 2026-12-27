@@ -13,6 +13,7 @@
   var DEFAULT_URL = "https://ia007-live.musicday1000.workers.dev";
   var POLL_MS = 20000;          // ถามสถานะทุก 20 วินาทีเมื่อแท็บมองเห็นอยู่
   var SECTIONS = ["lots", "pending", "pending_po", "sub", "po", "warehouses", "info", "draws", "sc", "rq", "ct", "dq", "disp", "dsum", "dcat"];
+  var EXTRA = "today";          // จ่ายวันนี้: โปรแกรมส่งรุ่นก่อนไม่มี ชุดยังใช้ได้แต่ไม่แสดงแถบนี้
 
   var url = DEFAULT_URL;
   try { url = localStorage.getItem("sv_live_url") || DEFAULT_URL; } catch (e) {}
@@ -93,15 +94,22 @@
     }
     return t;
   }
+  // ส่วนทั้งหมดของชุดบนตัวกลาง (รวมจ่ายวันนี้ ถ้ามากับชุดเดียวกัน)
+  function names() {
+    var x = st.sections[EXTRA];
+    return x && x.checked === setTime() ? SECTIONS.concat(EXTRA) : SECTIONS;
+  }
   function newer(t) {
     var cloud = base && base.fetched_at ? Date.parse(base.fetched_at) : 0;
     return !!t && (!cloud || t * 1000 > cloud);
   }
   function changed() {
-    return SECTIONS.filter(function (n) { return !(have && have.parts[n] && have.parts[n].hash === st.sections[n].hash); });
+    return names().filter(function (n) { return !(have && have.parts[n] && have.parts[n].hash === st.sections[n].hash); });
   }
+  // ชุดที่มีอยู่มีจ่ายวันนี้ แต่ชุดใหม่ไม่มี: ต้องเปลี่ยนชุด ไม่ให้ยอดเก่าค้าง
+  function dropped() { return !!(have && have.parts[EXTRA] && names() === SECTIONS); }
   // มีชุดครบที่ใหม่กว่า Cloud และเครื่องนี้ยังไม่ได้โหลด
-  function fresh() { return newer(setTime()) && changed().length > 0; }
+  function fresh() { return newer(setTime()) && (changed().length > 0 || dropped()); }
 
   // จำชุด API ที่โหลดแล้วไว้ในเครื่อง ปิดแอปแล้วเปิดใหม่ยังอยู่ (เปิดไม่ได้ก็แค่ไม่จำ)
   function store(mode, fn) {
@@ -134,10 +142,11 @@
     var out = {}, k, at = new Date(have.t * 1000).toISOString();
     for (k in base) out[k] = base[k];
     SECTIONS.forEach(function (n) { if (n !== "dsum" && n !== "dcat") out[n] = have.parts[n].data; });
+    out[EXTRA] = have.parts[EXTRA] ? have.parts[EXTRA].data : null;
     out.fetched_at = out.disp_fetched_at = at;
     return {
       data: out, extra: { dsum: have.parts.dsum.data, dcat: have.parts.dcat.data },
-      key: "api:" + SECTIONS.map(function (n) { return have.parts[n].hash; }).join(",")
+      key: "api:" + SECTIONS.map(function (n) { return have.parts[n].hash; }).join(",") + "," + (have.parts[EXTRA] ? have.parts[EXTRA].hash : "-")
     };
   }
 
@@ -163,6 +172,7 @@
   function pull() {
     var t = setTime(), sec = st && st.sections, got = {};
     if (!newer(t)) return Promise.resolve();
+    var all = names();
     var jobs = changed().map(function (n) {
       var s = sec[n];
       // ใส่ ?h= ให้ URL ต่างกันทุกเวอร์ชัน กันแคชของเบราว์เซอร์/service worker คืนของเก่า
@@ -175,7 +185,7 @@
     return Promise.all(jobs).then(function () {
       if (have && have.t === t && !jobs.length) return;
       var parts = {};
-      SECTIONS.forEach(function (n) { parts[n] = got[n] || have.parts[n]; });
+      all.forEach(function (n) { parts[n] = got[n] || have.parts[n]; });
       have = { t: t, parts: parts };
       save();
       applyAll();
@@ -185,7 +195,7 @@
   // สวิตช์ปิดอยู่ แต่ทั้งชุดเนื้อหาเท่าเดิมและถูกตรวจใหม่ ให้เลื่อนเวลาตาม
   function touch() {
     var t = setTime();
-    if (have && t > have.t && !changed().length) { have.t = t; save(); }
+    if (have && t > have.t && !changed().length && !dropped()) { have.t = t; save(); }
     applyAll();
   }
 
