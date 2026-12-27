@@ -39,6 +39,22 @@
     return Math.round(d / 86400) + " วันที่แล้ว";
   }
 
+  // บรรทัด "ข้อมูล ณ" ใต้ชื่อแอป: ตอนใช้ข้อมูลสดให้บอกเวลาของคงคลัง (lots) ที่ตรวจล่าสุด ไม่ใช่เวลาชุดคลาวด์
+  function showAsOf() {
+    var el = document.getElementById("asof");
+    if (!el) return;
+    if (!usedCount) {
+      if (asofLive && typeof window.renderAsOf === "function") window.renderAsOf();
+      asofLive = false;
+      return;
+    }
+    var lots = have.lots && apiNewer("lots") && st && st.sections && st.sections.lots;
+    var d = new Date((lots ? lots.checked : usedNewest) * 1000);
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    el.textContent = "ข้อมูลสด " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    asofLive = true;
+  }
+
   function paint() {
     if (!bar) return;
     var on = !!(st && st.live);
@@ -50,7 +66,7 @@
       lines = ["กำลังตรวจสอบ…"];
     } else {
       lines = [on ? (st.senderOnline ? "ส่ง: ออนไลน์" : "ส่ง: ไม่ตอบ") : "API ปิด",
-               usedCount ? "API " + usedCount + " ส่วน" : "ใช้คลาวด์"];
+               usedCount ? (on ? "API " : "ค้างข้อมูลสด ") + usedCount + " ส่วน" : "ใช้คลาวด์"];
       if (usedCount) lines.push(ago(usedNewest));
     }
     txt.textContent = lines.join("\n");
@@ -60,6 +76,7 @@
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.title = on ? "ปิดเรียลไทม์" : "เปิดเรียลไทม์";
     btn.disabled = busy;
+    showAsOf();
     // ส่วนหัวสูงเปลี่ยน ให้หน้าหลักคำนวณตำแหน่งแถบเมนูใหม่
     var head = document.getElementById("hd");
     if (head && head.offsetHeight !== lastH) { lastH = head.offsetHeight; if (typeof window.fixHeader === "function") window.fixHeader(); }
@@ -81,6 +98,8 @@
     var cloud = base && base.fetched_at ? Date.parse(base.fetched_at) : 0;
     return !cloud || s.checked * 1000 > cloud;
   }
+
+  var asofLive = false;
 
   // ประกอบชุดที่จะแสดง = ชุดคลาวด์ + ส่วน API ที่ใหม่กว่า (สร้างออบเจกต์ใหม่ ไม่แตะชุดคลาวด์)
   function merge() {
