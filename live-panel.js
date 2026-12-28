@@ -57,6 +57,13 @@
     };
   }
 
+  // เวลาของชุด API ที่ควรกดโหลด · 0 = ไม่มี หรือ Cloud ใหม่กว่า (หน้าหลักเป็นคนเทียบ ป้าย "ใหม่" จึงขึ้นปุ่มเดียว)
+  function waitNow() {
+    var w = info().waitT;
+    return w && (typeof window.apiIsNew !== "function" || window.apiIsNew()) ? w : 0;
+  }
+  function showBadge() { if (badge) badge.hidden = !waitNow(); }
+
   function paint() {
     if (!bar) return;
     var on = !!(st && st.live);
@@ -67,7 +74,7 @@
     btn.title = on ? "ปิดเรียลไทม์" : "เปิดเรียลไทม์";
     btn.disabled = busy;
     // ปิดสวิตช์อยู่แต่มีข้อมูล API ใหม่กว่า = ป้าย "ใหม่" ที่ปุ่ม (กติกาเดียวกับปุ่ม Cloud)
-    if (badge) badge.hidden = !info().waitT;
+    showBadge();
     if (typeof window.renderAsOf === "function") window.renderAsOf();
     // ส่วนหัวสูงเปลี่ยน ให้หน้าหลักคำนวณตำแหน่งแถบเมนูใหม่
     var head = document.getElementById("hd");
@@ -249,7 +256,7 @@
   function whenIdle(fn) { if (busy) setTimeout(function () { whenIdle(fn); }, 200); else fn(); }
   function press() {
     if (menu) { closeMenu(); return; }
-    var w = info().waitT;
+    var w = waitNow();
     if (!w) { toggle(); return; }
     var d = new Date(w * 1000);
     menu = document.createElement("div");
@@ -331,7 +338,8 @@
     setUrl: function (u) { try { localStorage.setItem("sv_live_url", u); } catch (e) {} },
     poll: poll,
     info: info,
-    tapLoad: tapLoad
+    tapLoad: tapLoad,
+    badge: showBadge
   };
   function init() { build(); hook(); restore(); start(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
