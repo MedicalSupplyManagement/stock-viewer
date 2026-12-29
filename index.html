@@ -2737,7 +2737,7 @@ function showMsg(kind,text){
   $("msg").innerHTML = text? '<div class="msg '+kind+'">'+esc(text)+(kind?'<button type="button" class="mx" aria-label="ปิดข้อความ" onclick="this.parentNode.remove()">&times;</button>':"")+'</div>':"";
 }
 function fmtDTs(d){ var t=fmtDT(d), y=String(new Date().getFullYear()); return String(t).replace("/"+y+" "," "); }
-function dmhm(v){ var t=fmtDT(v); return t==="—"?t:t.slice(0,5)+" "+t.slice(-5); }
+function dmhm(v){ var d=(v instanceof Date)?v:new Date(v); if(isNaN(d.getTime())) return "—"; var D=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."], M=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."]; var y=("0"+((d.getFullYear()+543)%100)).slice(-2), hh=("0"+d.getHours()).slice(-2), mm=("0"+d.getMinutes()).slice(-2); return D[d.getDay()]+" "+d.getDate()+" "+M[d.getMonth()]+" "+y+" · "+hh+":"+mm; }
 function apiInfo(){ return (window.svLive && window.svLive.info) ? window.svLive.info() : null; }
 /* ป้าย "ใหม่" ขึ้นได้ปุ่มเดียว คือฝั่งที่ใหม่กว่า (Cloud ใช้เวลาที่ส่งขึ้น) · ระหว่างตรวจ Cloud ใช้ผลครั้งก่อน ป้ายจะได้ไม่กะพริบ */
 var cloudSeen=null;
@@ -3215,7 +3215,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-29.92";
+var APP_BUILD = "2026-12-29.93";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
@@ -3264,6 +3264,6 @@ function refreshIcons(){try{
   }
 })();
 </script>
-<script src="live-panel.js?v=86"></script>
+<script src="live-panel.js?v=93"></script>
 </body>
 </html>
