@@ -2895,7 +2895,7 @@ function updateFromCloud(){
   }).then(function(j){
     setSnap(j);
     if(head){ cloudHead=head; } renderCloudStat(); fixHeader();
-    showMsg("info","อัปเดตจาก Cloud แล้ว · ข้อมูล ณ "+fmtDT(j.fetched_at));
+    var a=apiInfo(); showMsg("info",(a && a.used) ? "Cloud (GitHub) ยังเป็นชุดเก่า "+dmhm(j.fetched_at)+" · ใช้ชุด API ที่ใหม่กว่าต่อ "+dmhm(a.t*1000) : "อัปเดตจาก Cloud แล้ว · ข้อมูล ณ "+dmhm(j.fetched_at));
     return loadDispenseCloud().then(loadDcatCloud);
   }).catch(function(e){
     var m=(e&&e.message)||String(e);
@@ -3220,7 +3220,7 @@ window.addEventListener("online",function(){ checkCloud().then(fixHeader); });
 
 /* ===================== แจ้งเตือนอัปเดตหน้าเว็บ/แอปบน PC ===================== */
 /* เวลาแก้ไฟล์นี้ให้เปลี่ยนเลขเวอร์ชันข้างล่างทุกครั้ง หน้าเก่าที่เปิดค้างอยู่จะเห็นแถบ "มีเวอร์ชันใหม่" */
-var APP_BUILD = "2026-12-29.96";
+var APP_BUILD = "2026-12-31.97";
 (function(){
   var base=location.origin+location.pathname, last=0, shown=false;
   function bar(newB){
