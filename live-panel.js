@@ -11,6 +11,7 @@
   "use strict";
   // ที่อยู่ Worker — แก้ที่นี่หลังติดตั้งจริง (หรือสั่งในคอนโซล: svLive.setUrl("https://...") แล้วรีเฟรช)
   var DEFAULT_URL = "https://ia007-live.musicday1000.workers.dev";
+  var STATE_WAIT_MS = 15000;    // เซิร์ฟเวอร์ไม่ตอบใน 15 วินาที = เลิกรอ รอบหน้าถามใหม่ (ปุ่มจะได้ไม่ค้าง)
   var POLL_MS = 20000;          // ถามสถานะทุก 20 วินาทีเมื่อแท็บมองเห็นอยู่
   var SECTIONS = ["lots", "pending", "pending_po", "sub", "po", "warehouses", "info", "draws", "sc", "rq", "ct", "dq", "disp", "dsum", "dcat"];
   var EXTRA = "today";          // จ่ายวันนี้: โปรแกรมส่งรุ่นก่อนไม่มี ชุดยังใช้ได้แต่ไม่แสดงแถบนี้
@@ -102,7 +103,7 @@
     btn.setAttribute("aria-label", on ? "ปิดเรียลไทม์" : "เปิดเรียลไทม์");
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.title = on ? "ปิดเรียลไทม์" : "เปิดเรียลไทม์";
-    btn.disabled = busy;
+    btn.disabled = loading;   // ล็อกเฉพาะตอนโหลดชุดจริง ตอนถามสถานะต้องแตะติด
     if (cfBar) {
       cfBar.className = cfOn ? "on" : "off";
       cfLbl.textContent = cfOn ? "CF·Resume" : "CF·Pause";
@@ -255,10 +256,11 @@
   function poll() {
     if (busy || document.hidden) return;
     busy = true; paint();
-    api("/api/state?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); })
-      .then(function (s) { st = s; errMsg = ""; followCf(); touch(); return (apiOn() && fresh()) ? pull() : null; })
+    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, STATE_WAIT_MS) : 0;
+    api("/api/state?t=" + Date.now(), ctl ? { cache: "no-store", signal: ctl.signal } : { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (s) { clearTimeout(tm); st = s; errMsg = ""; followCf(); touch(); return (apiOn() && fresh()) ? pull() : null; })
       .catch(function (e) { errMsg = e && e.message ? e.message : "ผิดพลาด"; })
-      .then(function () { busy = false; paint(); });
+      .then(function () { clearTimeout(tm); busy = false; paint(); });
   }
 
   // ปุ่ม CF: สั่งสวิตช์กลางตัวเดียวกับ API แต่ใช้รหัส CF ถามทุกครั้ง
@@ -286,11 +288,23 @@
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function closeMenu() { if (menu) { menu.parentNode.removeChild(menu); menu = null; } }
   // ถ้าระบบกำลังถามสถานะอยู่ ให้รอแล้วค่อยทำ ไม่ให้การกดหายไปเฉยๆ
-  function whenIdle(fn) { if (busy) setTimeout(function () { whenIdle(fn); }, 200); else fn(); }
+  // แตะซ้ำระหว่างรอ = นับครั้งแรกครั้งเดียว · รอนานจะบอกให้รู้ว่ารับคำสั่งแล้ว
+  var queued = false;
+  function whenIdle(fn) {
+    if (!busy) { fn(); return; }
+    if (queued) return;
+    queued = true;
+    var n = 0;
+    (function wait() {
+      if (!busy) { queued = false; fn(); return; }
+      if (++n === 3 && typeof showMsg === "function") showMsg("info", "รับคำสั่งแล้ว รอเซิร์ฟเวอร์ตอบสักครู่…");
+      setTimeout(wait, 200);
+    })();
+  }
   function press() {
     if (menu) { closeMenu(); return; }
     var w = waitNow();
-    if (!w) { toggleLocal(); return; }
+    if (!w) { whenIdle(toggleLocal); return; }
     var d = new Date(w * 1000);
     menu = document.createElement("div");
     menu.id = "apimenu";
